@@ -4,7 +4,7 @@ export { parseUnifiedDiff, reverseApply, sliceHunks, type DiffFile } from './dif
 export { finalize, moduleAssigner } from './finalize.js';
 export { removeWorktreeRefs, worktreeId } from './git.js';
 export { buildBaseIndex, buildOverlay, type OverlayOptions } from './indexer.js';
-export { fileEdges, findCycles, merge, moduleEdges, rebase, type MergeOptions } from './merge.js';
+export { codebaseView, fileEdges, findCycles, merge, moduleEdges, rebase, type MergeOptions } from './merge.js';
 export { attachDesign, designLinkWithoutSymbols, linkDesign, modelCheck, modelCheckText, modelEdges, parseDesign } from './design.js';
 export { DESIGN_FILE, findDesign, readDesign } from './design-file.js';
 export { buildModel, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, sameModelTag } from './model.js';

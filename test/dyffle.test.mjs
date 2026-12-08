@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildBaseIndex, buildModel, linkDesign, modelCheck, parseDesign, readDesign, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
+import { buildBaseIndex, buildModel, codebaseView, linkDesign, modelCheck, parseDesign, readDesign, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/nest-app/', import.meta.url));
 const vueFixture = fileURLToPath(new URL('./fixtures/vue-app/', import.meta.url));
@@ -1191,6 +1191,16 @@ describe('model', () => {
     // A field the design sets and the code does not differs too. The element is listed by its kind in the code.
     const kind = linkDesign(base.model, parseDesign({ source: 'design', entities: [{ id: 'report-labels', holds: 'Titles.' }] }));
     assert.deepEqual(kind.mechanisms.find((e) => e.id === 'report-labels').differences, [{ field: 'kind', design: 'entity', code: 'mechanic' }, { field: 'holds', design: 'Titles.' }]);
+  });
+
+  it('shows a base index as the codebase: kind base with empty checks, no pr or modelDiff', () => {
+    const view = codebaseView(buildBaseIndex({ root: dir, design: readDesign(designFile) }));
+    assert.equal(view.kind, 'base');
+    assert.equal(view.pr, undefined);
+    assert.equal(view.modelDiff, undefined);
+    assert.equal(view.checks.danglingReferences.length, 0);
+    assert.ok(view.model.mechanisms.length);
+    assert.equal(view.designLink.counts.planned, 1);
   });
 
   it('attaches the design wherever the model is set: base, merge and rebase', () => {

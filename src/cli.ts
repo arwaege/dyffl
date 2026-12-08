@@ -6,7 +6,7 @@ import { attachDesign, designLinkWithoutSymbols, modelCheck, modelCheckText } fr
 import { findDesign } from './design-file.js';
 import { buildBaseIndex, buildOverlay } from './indexer.js';
 import { LiveSession } from './live.js';
-import { merge } from './merge.js';
+import { codebaseView, merge } from './merge.js';
 import { buildModel, modelDiffWithoutSymbols, modelWithoutSymbols } from './model.js';
 import { query, queryMarkdown, type QueryResult } from './query.js';
 import { embedSection, markdownReport } from './report.js';
@@ -22,8 +22,8 @@ Usage
   dyffle merge   <base.json> <overlay.json> [--depth N] [-o merged.json]
   dyffle pr      --base <base.json> (--base-ref <ref> | --diff <file|->) [project options] [-o merged.json] [--report report.md]
   dyffle report  <merged.json> [--map] [--link <url>] [--embed-in <body.md>] [--limit N] [-o report.md]
-  dyffle html    <merged.json>... [-o pr-map.html]
-  dyffle serve   <merged.json>... [--port 4173] [--host 127.0.0.1]
+  dyffle html    <merged.json|base.json>... [-o pr-map.html]
+  dyffle serve   <merged.json|base.json>... [--port 4173] [--host 127.0.0.1]
   dyffle watch   --base-ref <ref> [project options] [--port 4173] [--host 127.0.0.1]
   dyffle comments [--root <dir>]
   dyffle query   [target] [--index <merged.json>] [--json] [--depth N] [--root <dir>]
@@ -50,6 +50,8 @@ Commands
             html and serve take several merged indexes too, e.g. one per
             commit, and the page switches between them. Each is listed
             under its file name.
+            Given a base index (dyffle index), they show the whole codebase:
+            the map, the Mechanisms lens and a design, without PR sections.
   watch     Run next to a project and keep its dyffles up to date: the
             whole branch, one per commit on the branch, and the uncommitted
             changes. Everything is kept in <root>/.dyffle.
@@ -155,13 +157,14 @@ async function main(argv: string[]): Promise<void> {
     if (!p) throw new UsageError(`Missing ${what}.`);
     return JSON.parse(readFileSync(p, 'utf8')) as Index;
   };
-  /** The merged indexes given as arguments, each labeled with its file name. */
-  const readMerged = (what: string) => {
-    if (!args.length) throw new UsageError('Missing merged index path.');
+  /** The indexes given as arguments to show, each labeled with its file name: merged ones as is, a base index as the codebase. */
+  const readViews = (what: string) => {
+    if (!args.length) throw new UsageError('Missing index path.');
     return args.map((p) => {
-      const index = readIndex(p, 'merged index path');
-      if (!index.checks) throw new UsageError(`${what} needs merged indexes (output of dyffle merge or dyffle pr); ${p} is not one.`);
-      return { label: basename(p).replace(/\.json$/i, ''), index };
+      const index = readIndex(p, 'index path');
+      if (index.kind !== 'base' && !index.checks)
+        throw new UsageError(`${what} needs merged indexes (output of dyffle merge or dyffle pr) or a base index (dyffle index); ${p} is neither.`);
+      return { label: basename(p).replace(/\.json$/i, ''), index: index.kind === 'base' && !index.checks ? codebaseView(index, { depth }) : index };
     });
   };
   const readDiff = () => (v.diff === undefined ? undefined : readFileSync(v.diff === '-' ? 0 : v.diff, 'utf8'));
@@ -209,7 +212,7 @@ async function main(argv: string[]): Promise<void> {
       break;
     }
     case 'serve': {
-      const list = readMerged('serve').map((x) => ({ label: x.label, index: JSON.stringify(withDesign(x.index)) }));
+      const list = readViews('serve').map((x) => ({ label: x.label, index: JSON.stringify(withDesign(x.index)) }));
       const { url } = await serve(list.length === 1 ? list[0].index : list, { port: v.port !== undefined ? Number(v.port) : undefined, host: v.host });
       process.stderr.write(`dyffle viewer running at ${url}  (Ctrl+C to stop)\n`);
       break;
@@ -266,7 +269,7 @@ async function main(argv: string[]): Promise<void> {
       break;
     }
     case 'html': {
-      const list = readMerged('html').map((x) => ({ ...x, index: withDesign(x.index) }));
+      const list = readViews('html').map((x) => ({ ...x, index: withDesign(x.index) }));
       write(standaloneHtml(list.length === 1 ? list[0].index : list));
       break;
     }

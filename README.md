@@ -68,6 +68,7 @@ dyffle pr --base base.json --base-ref origin/main -o merged.json --report report
 # Look at the result
 dyffle serve merged.json                    # interactive PR map on http://127.0.0.1:4173
 dyffle html merged.json -o pr-map.html      # the same page as one self-contained file
+dyffle serve base.json --design dyffle.design.json   # the whole codebase (no PR), e.g. to preview a design on it
 dyffle report merged.json --map             # Markdown with a Mermaid module map (renders on GitHub)
 
 # Keep a dyffle section up to date inside a PR description

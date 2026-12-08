@@ -89,6 +89,28 @@ export function merge(base: Index, overlay: Index, opts: MergeOptions = {}): Ind
 }
 
 /**
+ * A base index as the viewer shows a whole codebase: merged with an empty change, so it carries the
+ * derived data and (empty) `checks` the viewer reads, but keeps kind "base" and has no `pr` or
+ * `modelDiff`. That is how the viewer tells a codebase from a change.
+ */
+export function codebaseView(base: Index, opts: MergeOptions = {}): Index {
+  const empty: Index = {
+    schemaVersion: base.schemaVersion,
+    kind: 'overlay',
+    tool: base.tool,
+    generatedAt: base.generatedAt,
+    root: base.root,
+    ...(base.commit ? { commit: base.commit } : {}),
+    modules: [],
+    files: [],
+    nodes: [],
+    pr: { changedFiles: [], deletedFiles: [], renamedFiles: [], deletedSymbols: [], renamedSymbols: {}, unindexedFiles: [] },
+  };
+  const { pr: _pr, modelDiff: _modelDiff, ...view } = merge(base, empty, opts);
+  return { ...view, kind: 'base' };
+}
+
+/**
  * The codebase as a merged index sees it after the change: a base index of
  * the PR head, to overlay a later change on. Removed files, modules and
  * symbols are dropped and every change mark is cleared. The design stays
