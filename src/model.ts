@@ -114,6 +114,7 @@ export function buildModel(index: Index): Model {
         warnings.push({
           type: 'unknown-dependency',
           id: el.id,
+          dependency: dep,
           nodes: el.home ? [el.home] : [],
           message: `"${el.id}" depends on "${dep}", which is tagged nowhere.`,
         });
@@ -140,10 +141,10 @@ export function modelWithoutSymbols(model: Model): Model {
 }
 
 /** The fields compared between two versions of an element, in the order they are reported. */
-const FIELDS: (keyof ModelFields)[] = ['responsibility', 'hides', 'interface', 'dependsOn', 'rejected', 'holds', 'invariants'];
+export const MODEL_FIELDS: (keyof ModelFields)[] = ['responsibility', 'hides', 'interface', 'dependsOn', 'rejected', 'holds', 'invariants'];
 
 /** A value as a canonical string, so tags compare equal whatever order their keys were set in. */
-const canon = (v: unknown): string =>
+export const canon = (v: unknown): string =>
   v && typeof v === 'object' && !Array.isArray(v)
     ? '{' + Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => JSON.stringify(k) + ':' + canon(x)).join(',') + '}'
     : JSON.stringify(v) ?? '';
@@ -190,7 +191,7 @@ export function modelDiff(base: Index, merged: Index): ModelDiff {
       entry(id);
       continue;
     }
-    const fields = [...(old.kind !== e.kind ? ['kind' as const] : []), ...FIELDS.filter((f) => canon(old[f]) !== canon(e[f]))];
+    const fields = [...(old.kind !== e.kind ? ['kind' as const] : []), ...MODEL_FIELDS.filter((f) => canon(old[f]) !== canon(e[f]))];
     if (!fields.length) continue;
     const d = entry(id);
     d.status = 'changed';

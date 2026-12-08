@@ -1,0 +1,38 @@
+{
+  "modelVersion": 1,
+  "source": "design",
+  "title": "Reports by user",
+  "mechanisms": [
+    {
+      "kind": "mechanic",
+      "id": "reporting",
+      "responsibility": "Turn user data into reports.",
+      "dependsOn": ["report-labels", "user-directory", "user"]
+    },
+    {
+      "kind": "mechanic",
+      "id": "report-labels",
+      "responsibility": "Own the titles and colours reports are shown with."
+    },
+    {
+      "kind": "mechanic",
+      "id": "user-directory",
+      "responsibility": "Find users for the other mechanisms.",
+      "dependsOn": ["user"]
+    }
+  ],
+  "entities": [
+    {
+      "kind": "entity",
+      "id": "user",
+      "holds": "An account: id, email and password hash.",
+      "uses": []
+    }
+  ],
+  "rules": [
+    { "id": "r1", "text": "Only user-directory queries users.", "appliesTo": ["user-directory", "reporting", "billing"] }
+  ],
+  "openQuestions": [
+    { "id": "q1", "question": "Cache user lookups?", "options": ["No (recommended)", "Yes, per request"], "affects": ["user-directory"] }
+  ]
+}

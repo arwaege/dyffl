@@ -3,8 +3,9 @@ import { Analyzer, type FileAnalysis, type ProjectOptions } from './analyzer.js'
 import { deletedText, filterHunks, hunksWithin, parseUnifiedDiff, reverseApply, sliceHunks, type DiffFile } from './diff.js';
 import { finalize, moduleAssigner } from './finalize.js';
 import { diffAgainst, headCommit, mergeBase, showFile } from './git.js';
+import { attachDesign } from './design.js';
 import { buildModel, sameModelTag } from './model.js';
-import { SCHEMA_VERSION, type FileInfo, type Index, type IndexKind, type PrInfo, type SymbolNode, type TestCase } from './schema.js';
+import { SCHEMA_VERSION, type Design, type FileInfo, type Index, type IndexKind, type PrInfo, type SymbolNode, type TestCase } from './schema.js';
 import { collectFile, compactSignature } from './symbols.js';
 import { isVueFile, parseSource, vueBlockLines } from './vue.js';
 
@@ -34,8 +35,8 @@ function addAnalysis(index: Index, r: FileAnalysis): void {
   if (r.globalPrefix !== undefined && index.globalPrefix === undefined) index.globalPrefix = r.globalPrefix;
 }
 
-/** Index a whole codebase: every module, file, class and function with exact references. */
-export function buildBaseIndex(opts: ProjectOptions & { log?: Logger } = {}): Index {
+/** Index a whole codebase: every module, file, class and function with exact references. With a design, its link to the model too. */
+export function buildBaseIndex(opts: ProjectOptions & { log?: Logger; design?: Design } = {}): Index {
   const a = new Analyzer(opts);
   const index = emptyIndex('base', a.root);
   const commit = headCommit(a.root);
@@ -48,7 +49,7 @@ export function buildBaseIndex(opts: ProjectOptions & { log?: Logger } = {}): In
   });
   finalize(index);
   index.model = buildModel(index);
-  return index;
+  return attachDesign(index, opts.design);
 }
 
 export interface OverlayOptions extends ProjectOptions {

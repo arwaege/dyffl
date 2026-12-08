@@ -350,6 +350,10 @@ export interface Index {
   model?: Model;
   /** What the change did to the model: base model against merged model. Only in a merged index. */
   modelDiff?: ModelDiff;
+  /** The design overlay the model was compared with (`dyffle.design.json` or `--design`), when one was given. */
+  design?: Design;
+  /** The model linked to that design: a status per id, edge checks and problems. Set wherever `model` is, when there is a design. */
+  designLink?: DesignLink;
 }
 
 /** A mechanic or entity of the model with the code that belongs to it. */
@@ -376,6 +380,8 @@ export interface ModelWarning {
    */
   type: 'unknown-id' | 'conflict' | 'several-ids' | 'unknown-dependency';
   id: string;
+  /** For unknown-dependency: the id it depends on. */
+  dependency?: string;
   /** The nodes involved, the winning one first. Left out by `dyffle model --no-symbols`. */
   nodes?: string[];
   message: string;
@@ -417,4 +423,103 @@ export interface ModelDiff {
   entities: ModelElementDiff[];
   /** Nodes on both sides whose element changed. `from` or `to` is absent when the node had or has none. Left out by `dyffle model --no-symbols`. */
   retagged?: { symbol: string; from?: string; to?: string }[];
+}
+
+/** A mechanic or entity as a design plans it: the fields of the model, without links to code. */
+export interface DesignElement extends ModelFields {
+  kind: ModelKind;
+  id: string;
+}
+
+/** A rule of the design that holds across elements. */
+export interface DesignRule {
+  id: string;
+  text: string;
+  /** Ids of the mechanics and entities it constrains. */
+  appliesTo?: string[];
+}
+
+/** A question the design leaves open, with the options and the ids an answer would change. */
+export interface DesignQuestion {
+  id: string;
+  question: string;
+  options?: string[];
+  affects?: string[];
+}
+
+/**
+ * A design overlay (`dyffle.design.json`): a model planned before or beside the code. Same shape as
+ * `dyffle model --no-symbols` output, with `source: "design"`, plus rules and open questions.
+ * Other keys of that output (`uses`, `warnings`, `diff`) may be present and are ignored.
+ */
+export interface Design {
+  modelVersion: 1;
+  source: 'design';
+  title?: string;
+  mechanisms: DesignElement[];
+  entities: DesignElement[];
+  rules?: DesignRule[];
+  openQuestions?: DesignQuestion[];
+}
+
+/**
+ * How an id of the design or the code stands: planned (in the design, tagged nowhere), built (in both,
+ * every field the design sets equal), differs (in both, some field differs), untracked (tagged, not in the design).
+ */
+export type DesignStatus = 'planned' | 'built' | 'differs' | 'untracked';
+
+/** One field where the design and the code disagree. A value is absent when that side does not set it. */
+export interface DesignDifference {
+  /** `kind` or a field of the model (`responsibility`, `dependsOn`, ...). */
+  field: string;
+  design?: unknown;
+  code?: unknown;
+}
+
+/** An id of the design or the code, with its status against the other side. */
+export interface DesignLinkElement {
+  kind: ModelKind;
+  id: string;
+  status: DesignStatus;
+  /** For differs: the fields that differ, in model order. */
+  differences?: DesignDifference[];
+  /** Ids its code uses without declaring them in `dependsOn`. */
+  undeclared?: string[];
+  /** Ids in its `dependsOn` (code side) that are tagged but that its code never uses. */
+  unused?: string[];
+  /** Node id of its home declaration in the code. Left out by `dyffle model --no-symbols`. */
+  home?: string;
+}
+
+/**
+ * Something `dyffle model check` reports. Errors: unknown-id, conflict, several-ids and
+ * unknown-dependency (a dependency in neither the code nor the design). Warnings: differs, untracked,
+ * undeclared-dependency, unused-dependency, unknown-reference (a design id, rule or question naming an id
+ * in neither side) and planned-dependency (code depending on an id the design plans but nobody tagged yet).
+ */
+export interface ModelProblem {
+  severity: 'error' | 'warning';
+  type: ModelWarning['type'] | 'differs' | 'untracked' | 'undeclared-dependency' | 'unused-dependency' | 'unknown-reference' | 'planned-dependency';
+  id: string;
+  message: string;
+  /** The nodes involved. Left out by `dyffle model --no-symbols`. */
+  nodes?: string[];
+}
+
+/** A model linked to a design, as `dyffle model` prints it under `design`. */
+export interface DesignLink {
+  title?: string;
+  counts: Record<DesignStatus, number>;
+  mechanisms: DesignLinkElement[];
+  entities: DesignLinkElement[];
+  /** Carried from the design, for display. */
+  rules: DesignRule[];
+  openQuestions: DesignQuestion[];
+}
+
+/** The result of `dyffle model check`: the model's warnings and the design link's problems, errors first. */
+export interface ModelCheck {
+  errors: number;
+  warnings: number;
+  problems: ModelProblem[];
 }

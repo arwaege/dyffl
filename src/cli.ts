@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
+import { attachDesign, designLinkWithoutSymbols, findDesign, modelCheck, modelCheckText } from './design.js';
 import { buildBaseIndex, buildOverlay } from './indexer.js';
 import { LiveSession } from './live.js';
 import { merge } from './merge.js';
@@ -15,7 +16,7 @@ import type { Index } from './schema.js';
 const HELP = `dyffle: map NestJS and Vue pull requests onto a codebase graph
 
 Usage
-  dyffle index   [project options] [-o base.json]
+  dyffle index   [project options] [--design <file>] [-o base.json]
   dyffle overlay (--base-ref <ref> | --diff <file|->) [project options] [-o overlay.json]
   dyffle merge   <base.json> <overlay.json> [--depth N] [-o merged.json]
   dyffle pr      --base <base.json> (--base-ref <ref> | --diff <file|->) [project options] [-o merged.json] [--report report.md]
@@ -25,7 +26,8 @@ Usage
   dyffle watch   --base-ref <ref> [project options] [--port 4173] [--host 127.0.0.1]
   dyffle comments [--root <dir>]
   dyffle query   [target] [--index <merged.json>] [--json] [--depth N] [--root <dir>]
-  dyffle model   [index.json] [--no-symbols] [project options]
+  dyffle model   [index.json] [--no-symbols] [--design <file>] [project options]
+  dyffle model check [index.json] [--design <file>] [--json] [project options]
 
 Commands
   index     Index the whole codebase (run on main): modules, files, classes,
@@ -66,7 +68,15 @@ Commands
             warnings. Reads a base or merged index, or indexes --root when
             none is given. A merged index adds "diff": what the change did to
             the model and which mechanisms it touches. --no-symbols leaves
-            out every link to code.
+            out every link to code. With a design, "design" holds each id's
+            status against it: planned, built, differs (with the fields that
+            differ) or untracked, plus undeclared and unused dependencies.
+  model check
+            The model's problems, one per line (--json for JSON). Errors,
+            which make it exit 1: unknown ids, conflicts, several ids on one
+            declaration, dependencies in neither code nor design. Warnings:
+            differs, untracked, undeclared and unused dependencies, design
+            references to unknown ids.
 
 Project options
   --root <dir>        Directory node ids are relative to (default: cwd)
@@ -74,6 +84,13 @@ Project options
                       (default: <root>/tsconfig.json)
   --include <glob>    Files to index, repeatable (default: **/*.ts and **/*.vue)
   --exclude <glob>    Extra files to skip, repeatable
+
+Design overlay
+  --design <file>     A planned model to link the code's model with (index,
+                      merge, pr, serve, html, watch, model). Default:
+                      <root>/dyffle.design.json when it exists. Same shape as
+                      dyffle model --no-symbols, with "source": "design", plus
+                      "rules" and "openQuestions".
 
 Diff options
   --base-ref <ref>    Branch the PR targets, e.g. origin/main. The diff is taken
@@ -105,6 +122,7 @@ async function main(argv: string[]): Promise<void> {
       index: { type: 'string' },
       json: { type: 'boolean' },
       'no-symbols': { type: 'boolean' },
+      design: { type: 'string' },
       limit: { type: 'string' },
       report: { type: 'string' },
       map: { type: 'boolean' },
@@ -154,38 +172,50 @@ async function main(argv: string[]): Promise<void> {
   };
   const json = (x: unknown) => JSON.stringify(x, null, v.pretty ? 2 : undefined) + '\n';
   const depth = v.depth ? Number(v.depth) : undefined;
+  /** --design, else dyffle.design.json at the root when there is one. */
+  const findProjectDesign = () => {
+    const found = findDesign(v.root ?? process.cwd(), v.design);
+    if (found) log?.(`Design: ${found.file}`);
+    return found?.design;
+  };
+  /** An index read from a file, linked to the design when one is found (its model built if it has none). */
+  const withDesign = (index: Index) => {
+    const design = findProjectDesign();
+    if (design) index.model ??= buildModel(index);
+    return attachDesign(index, design);
+  };
   const needDiff = () => {
     if (!v['base-ref'] && v.diff === undefined) throw new UsageError('Pass --base-ref <ref> or --diff <file>.');
   };
 
   switch (cmd) {
     case 'index':
-      write(json(buildBaseIndex(project)));
+      write(json(buildBaseIndex({ ...project, design: findProjectDesign() })));
       break;
     case 'overlay':
       needDiff();
       write(json(buildOverlay({ ...project, baseRef: v['base-ref'], diff: readDiff() })));
       break;
     case 'merge':
-      write(json(merge(readIndex(args[0], 'base index path'), readIndex(args[1], 'overlay path'), { depth })));
+      write(json(merge(readIndex(args[0], 'base index path'), readIndex(args[1], 'overlay path'), { depth, design: findProjectDesign() })));
       break;
     case 'pr': {
       needDiff();
       const base = readIndex(v.base, '--base <base.json>');
-      const merged = merge(base, buildOverlay({ ...project, baseRef: v['base-ref'], diff: readDiff() }), { depth });
+      const merged = merge(base, buildOverlay({ ...project, baseRef: v['base-ref'], diff: readDiff() }), { depth, design: findProjectDesign() });
       write(json(merged));
       if (v.report) write(markdownReport(merged), v.report);
       break;
     }
     case 'serve': {
-      const list = readMerged('serve').map((x) => ({ label: x.label, index: JSON.stringify(x.index) }));
+      const list = readMerged('serve').map((x) => ({ label: x.label, index: JSON.stringify(withDesign(x.index)) }));
       const { url } = await serve(list.length === 1 ? list[0].index : list, { port: v.port !== undefined ? Number(v.port) : undefined, host: v.host });
       process.stderr.write(`dyffle viewer running at ${url}  (Ctrl+C to stop)\n`);
       break;
     }
     case 'watch': {
       if (!v['base-ref']) throw new UsageError('Pass --base-ref <ref>, the branch the work targets (e.g. origin/main).');
-      const session = new LiveSession({ ...project, baseRef: v['base-ref'], depth, log: log ?? (() => {}) });
+      const session = new LiveSession({ ...project, baseRef: v['base-ref'], depth, design: findProjectDesign(), log: log ?? (() => {}) });
       await session.start();
       const { url } = await serve(session, { port: v.port !== undefined ? Number(v.port) : undefined, host: v.host });
       session.announce(url);
@@ -209,11 +239,20 @@ async function main(argv: string[]): Promise<void> {
       break;
     }
     case 'model': {
-      const index = args[0] ? readIndex(args[0], 'index path') : buildBaseIndex(project);
+      const check = args[0] === 'check';
+      const file = check ? args[1] : args[0];
+      const index = withDesign(file ? readIndex(file, 'index path') : buildBaseIndex(project));
       const model = index.model ?? buildModel(index);
+      if (check) {
+        const result = modelCheck(model, index.design);
+        write(v.json ? json(result) : modelCheckText(result));
+        if (result.errors) process.exitCode = 1;
+        break;
+      }
       const bare = v['no-symbols'];
       const diff = index.modelDiff && { diff: bare ? modelDiffWithoutSymbols(index.modelDiff) : index.modelDiff };
-      write(json({ ...(bare ? modelWithoutSymbols(model) : model), ...diff }));
+      const design = index.designLink && { design: bare ? designLinkWithoutSymbols(index.designLink) : index.designLink };
+      write(json({ ...(bare ? modelWithoutSymbols(model) : model), ...diff, ...design }));
       break;
     }
     case 'report': {
@@ -226,7 +265,7 @@ async function main(argv: string[]): Promise<void> {
       break;
     }
     case 'html': {
-      const list = readMerged('html');
+      const list = readMerged('html').map((x) => ({ ...x, index: withDesign(x.index) }));
       write(standaloneHtml(list.length === 1 ? list[0].index : list));
       break;
     }

@@ -87,6 +87,7 @@ Instead of `--base-ref` you can pass a diff: `--diff pr.diff`, or `--diff -` for
 | `--include <glob>` | Files to index, repeatable (default: all `.ts` and `.vue` files under root) |
 | `--exclude <glob>` | Extra files to skip, repeatable (`node_modules`, `dist`, `build`, `coverage`, `.dyffle` and `.d.ts` are always skipped) |
 | `--depth <n>` | How many caller steps to follow for routes and tests (default 8) |
+| `--design <file>` | Design overlay to link the model with, on `index`, `merge`, `pr`, `serve`, `html`, `watch` and `model` (default: `<root>/dyffle.design.json` when it exists). See [the design overlay](#a-design-to-compare-with-dyffledesignjson) |
 | `-o, --out <file>` | Write to a file instead of stdout |
 | `--pretty` | Indented JSON |
 | `-q, --quiet` | No progress output on stderr |
@@ -280,6 +281,61 @@ dyffle model --no-symbols          # without any links to code: for planning tha
 
 Warnings: `unknown-id` (an id that no declaration gives fields, usually a typo), `conflict` (a second declaration with fields, where the first in path order wins, or one id as both mechanic and entity), `several-ids` (more than one id on one declaration) and `unknown-dependency` (a `@dependsOn` id that is tagged nowhere). `--no-symbols` leaves out `home`, `symbols`, `files`, `implementations` and the warnings' `nodes`.
 
+### A design to compare with: `dyffle.design.json`
+
+A design overlay is a model planned before or beside the code: an architecture to preview, or the plan a feature is built against. It has the shape of `dyffle model --no-symbols` output with `"source": "design"`, plus rules and open questions. Keys a design does not use (`uses`, `warnings`, `diff`) are ignored. JSON only.
+
+```jsonc
+{
+  "modelVersion": 1,
+  "source": "design",
+  "title": "Reports by user",
+  "mechanisms": [
+    { "kind": "mechanic", "id": "reporting", "responsibility": "Turn user data into reports.", "dependsOn": ["user-directory", "user"] },
+    { "kind": "mechanic", "id": "user-directory", "responsibility": "Find users for the other mechanisms." }
+  ],
+  "entities": [{ "kind": "entity", "id": "user", "holds": "An account: id, email and password hash." }],
+  "rules": [{ "id": "r1", "text": "Only user-directory queries users.", "appliesTo": ["user-directory", "reporting"] }],
+  "openQuestions": [{ "id": "q1", "question": "Cache user lookups?", "options": ["No", "Yes, per request"], "affects": ["user-directory"] }]
+}
+```
+
+dyffle reads `dyffle.design.json` at the root, or the file given with `--design <file>`, on `index`, `merge`, `pr`, `serve`, `html`, `watch` and `model`. `merge` keeps the base index's design when none is given, and `rebase` keeps it. An index with a design carries `design` (the design as read) and `designLink`, which `dyffle model` prints under `"design"`:
+
+```jsonc
+"design": {
+  "title": "Reports by user",
+  "counts": { "planned": 1, "built": 2, "differs": 1, "untracked": 1 },
+  "mechanisms": [
+    { "kind": "mechanic", "id": "report-labels", "status": "differs",
+      "differences": [{ "field": "responsibility", "design": "Own the titles and colours ...", "code": "Own the titles ..." }],
+      "home": "src/reports/report-labels.ts" },
+    { "kind": "mechanic", "id": "reporting", "status": "built", "unused": ["user"], "home": "..." },
+    { "kind": "mechanic", "id": "report-api", "status": "untracked", "undeclared": ["reporting"] },
+    { "kind": "mechanic", "id": "user-directory", "status": "planned" }
+  ],
+  "entities": [...],
+  "rules": [...], "openQuestions": [...]   // as in the design
+}
+```
+
+- **planned**: in the design, tagged nowhere in the code. **built**: in both, and every field the design sets is equal in the code. **differs**: in both, and some field differs; `differences` lists each with the design's and the code's value (absent when that side does not set it). Every field is compared, text included, and `kind`; `dependsOn` is compared as a set. A field the design leaves out is not specified and never differs. **untracked**: tagged in the code, not in the design.
+- `undeclared`: tagged ids the element's code uses without a `@dependsOn`. `unused`: tagged ids in its `@dependsOn` that its code never uses. These are checked with or without a design.
+- An element is listed under the kind it has in the code when it has one. `--no-symbols` leaves out `home`.
+
+`dyffle model check [index.json] [--design <file>] [--json]` prints the problems, one per line, and exits 1 when there are errors:
+
+| Severity | Type | |
+| --- | --- | --- |
+| error | `unknown-id`, `conflict`, `several-ids` | as in the model's warnings above |
+| error | `unknown-dependency` | a `@dependsOn` id in neither the code nor the design |
+| warning | `planned-dependency` | a `@dependsOn` id the design plans but no code is tagged with yet |
+| warning | `undeclared-dependency`, `unused-dependency` | the code's uses against its `@dependsOn` |
+| warning | `differs`, `untracked` | statuses against the design |
+| warning | `unknown-reference` | a design `dependsOn`, rule `appliesTo` or question `affects` naming an id in neither side |
+
+`--json` prints `{ "errors", "warnings", "problems": [{ "severity", "type", "id", "message", "nodes"? }] }`.
+
 ### In CI: a PR map in every PR description (GitHub Actions)
 
 Add dyffle as a dev dependency (`npm install --save-dev dyffle`), then add `.github/workflows/dyffle.yml`. On every push to a PR it indexes the target branch at the merge base, overlays the PR, keeps a dyffle section in the PR description up to date, and attaches the interactive page to the run:
@@ -382,6 +438,8 @@ On a merged index, `dyffle model` adds `"diff"` (`index.modelDiff`, from `modelD
 
 `buildModel(index)` derives the [model](#the-model-in-the-code-dyffle-model) from the tags on an index's nodes (removed nodes left out), and `modelWithoutSymbols(model)` strips its links to code. Base and merged indexes already carry it as `index.model`.
 
+`readDesign(file)` / `parseDesign(json)` read and check a design overlay, and `findDesign(root, file?)` finds `dyffle.design.json`. `linkDesign(model, design)` gives the [design link](#a-design-to-compare-with-dyffledesignjson), `attachDesign(index, design)` sets `index.design` and `index.designLink`, and `modelCheck(model, design?)` / `modelCheckText(check)` are `dyffle model check`. `buildBaseIndex({ design })` and `merge(base, overlay, { design })` take a design too, and so does `LiveSession`.
+
 `LiveSession` is what `dyffle watch` runs, and can run in your own process too. Sessions on worktrees of one repository can share their base indexes, so a commit is indexed once and not once per worktree. Give them the same `baseCacheDir`:
 
 ```ts
@@ -430,6 +488,7 @@ The base index, the overlay and the merged result share one format (`schemaVersi
 - **Modules**: a file belongs to the nearest directory containing a `*.module.ts`. Folders under the AppModule directory without a module of their own (such as `src/common`) become implicit groups with `declared: false`.
 - **NestJS metadata**: `@Module` imports (including `forRoot`/`register` calls and `forwardRef`), custom providers (`provide`/`useClass`/`useFactory`/`useExisting`/`useValue`), constructor injection (`@Inject` tokens, `@InjectRepository`, `@Optional`), `@Controller` prefixes, route decorators and `app.setGlobalPrefix`. String and constant tokens are resolved to the class that provides them.
 - **`model`** (on a node): the `@mechanic`/`@entity` tag in its JSDoc, `{ "kind": "mechanic", "id": "reporting", "responsibility": "...", "dependsOn": [...] }`, with the fields only on the home declaration and `extraIds` when it names more than one id. A file node has the tag of the file's leading block. **`model`** (on a base or merged index): the model `dyffle model` prints. See [the model in the code](#the-model-in-the-code-dyffle-model).
+- **`design`**, **`designLink`** (on a base or merged index, when a design was given): the design overlay as read, and the model linked to it. See [the design overlay](#a-design-to-compare-with-dyffledesignjson). A model warning of type `unknown-dependency` names the missing id in `dependency`.
 - `change` only appears in the overlay and the merged result. A modified node's `hunks` hold only the diff lines inside that node.
 
 ## Limitations

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildBaseIndex, buildModel, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
+import { buildBaseIndex, buildModel, linkDesign, modelCheck, parseDesign, readDesign, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/nest-app/', import.meta.url));
 const vueFixture = fileURLToPath(new URL('./fixtures/vue-app/', import.meta.url));
@@ -1132,6 +1132,127 @@ describe('model', () => {
     assert.equal(reporting.responsibility, 'Turn user data into reports.');
     assert.ok(bare.warnings.every((w) => w.nodes === undefined));
     assert.ok(!JSON.stringify(bare).includes('src/'));
+  });
+
+  const designFile = join(fixture, 'design.json');
+
+  it('reads a design overlay and rejects a malformed one', () => {
+    const design = readDesign(designFile);
+    assert.equal(design.title, 'Reports by user');
+    // Keys of dyffle model output that a design does not use are dropped.
+    assert.deepEqual(design.entities, [{ kind: 'entity', id: 'user', holds: 'An account: id, email and password hash.' }]);
+    assert.equal(design.rules[0].id, 'r1');
+    assert.throws(() => parseDesign({ ...base.model }), /"source" must be "design" \(this looks like dyffle model output/);
+    assert.throws(() => parseDesign({ source: 'design', mechanisms: [{ id: 'a' }, { id: 'a' }] }), /"a" is in the design twice/);
+    assert.throws(() => parseDesign({ source: 'design', entities: [{ kind: 'mechanic', id: 'a' }] }), /listed under entities/);
+    assert.throws(() => parseDesign({ source: 'design', mechanisms: [{ id: 'a', dependsOn: 'b' }] }), /dependsOn \("a"\) must be an array/);
+  });
+
+  it('links the model to a design: planned, built, differs and untracked, with undeclared and unused dependencies', () => {
+    const link = linkDesign(base.model, readDesign(designFile));
+    assert.deepEqual(link.counts, { planned: 1, built: 2, differs: 1, untracked: 1 });
+    const by = Object.fromEntries([...link.mechanisms, ...link.entities].map((e) => [e.id, e]));
+    assert.deepEqual(by['user-directory'], { kind: 'mechanic', id: 'user-directory', status: 'planned' });
+    // Fields the design leaves out are not specified; dependsOn is compared as a set.
+    assert.equal(by.reporting.status, 'built');
+    assert.deepEqual(by.reporting.unused, ['report-labels', 'user']);
+    assert.equal(by.reporting.home, svc);
+    assert.equal(by.user.status, 'built');
+    // Text counts: a reword differs.
+    assert.deepEqual(by['report-labels'].differences, [
+      { field: 'responsibility', design: 'Own the titles and colours reports are shown with.', code: 'Own the titles reports are shown with.' },
+    ]);
+    assert.equal(by['report-api'].status, 'untracked');
+    assert.deepEqual(by['report-api'].undeclared, ['reporting']);
+    assert.equal(link.title, 'Reports by user');
+    assert.equal(link.rules.length, 1);
+    assert.equal(link.openQuestions[0].affects[0], 'user-directory');
+    // A field the design sets and the code does not differs too. The element is listed by its kind in the code.
+    const kind = linkDesign(base.model, parseDesign({ source: 'design', entities: [{ id: 'report-labels', holds: 'Titles.' }] }));
+    assert.deepEqual(kind.mechanisms.find((e) => e.id === 'report-labels').differences, [{ field: 'kind', design: 'entity', code: 'mechanic' }, { field: 'holds', design: 'Titles.' }]);
+  });
+
+  it('attaches the design wherever the model is set: base, merge and rebase', () => {
+    const design = readDesign(designFile);
+    const withDesign = buildBaseIndex({ root: dir, design });
+    assert.deepEqual(withDesign.design, design);
+    assert.equal(withDesign.designLink.counts.differs, 1);
+    const m = merge(withDesign, buildOverlay({ root: dir, baseRef: 'main' }));
+    assert.deepEqual(m.designLink, linkDesign(m.model, design));
+    assert.deepEqual(rebase(m).designLink, m.designLink);
+    assert.equal(merged.designLink, undefined);
+    // An explicit design wins over the base's.
+    const other = parseDesign({ source: 'design', mechanisms: [{ id: 'reporting' }] });
+    assert.equal(merge(withDesign, buildOverlay({ root: dir, baseRef: 'main' }), { design: other }).designLink.counts.planned, 0);
+  });
+
+  it('dyffle model check reports errors and warnings and exits 1 on errors', () => {
+    const check = modelCheck(base.model, readDesign(designFile));
+    assert.deepEqual(
+      check.problems.map((p) => [p.severity, p.type, p.id]),
+      [
+        ['error', 'several-ids', 'reporting'],
+        ['error', 'conflict', 'user'],
+        ['error', 'unknown-id', 'report-api'],
+        ['warning', 'planned-dependency', 'reporting'],
+        ['warning', 'undeclared-dependency', 'report-api'],
+        ['warning', 'unused-dependency', 'reporting'],
+        ['warning', 'unused-dependency', 'reporting'],
+        ['warning', 'untracked', 'report-api'],
+        ['warning', 'differs', 'report-labels'],
+        ['warning', 'unknown-reference', 'r1'],
+      ],
+    );
+    assert.equal(check.errors, 3);
+    // Without the design, the dependency on user-directory is unknown: an error.
+    assert.deepEqual(modelCheck(base.model).problems.filter((p) => p.type === 'unknown-dependency').map((p) => p.severity), ['error']);
+
+    const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+    const file = join(dir, 'base.json');
+    writeFileSync(file, JSON.stringify(base));
+    const run = (...args) => spawnSync(process.execPath, [cli, 'model', ...args], { encoding: 'utf8', cwd: dir });
+    const r = run('check', file, '--design', designFile);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^error   several-ids/);
+    assert.match(r.stdout, /warning differs +"report-labels" differs from the design in responsibility\./);
+    assert.match(r.stdout, /3 errors, 7 warnings\n$/);
+    assert.deepEqual(JSON.parse(run('check', file, '--design', designFile, '--json').stdout), check);
+    // dyffle.design.json at the root is picked up by itself, and dyffle model adds "design".
+    cpSync(designFile, join(dir, 'dyffle.design.json'));
+    try {
+      const out = JSON.parse(run(file, '--no-symbols', '--root', dir, '-q').stdout);
+      assert.equal(out.design.counts.planned, 1);
+      assert.ok(!JSON.stringify(out).includes('src/'));
+    } finally {
+      rmSync(join(dir, 'dyffle.design.json'));
+    }
+    // A model without errors exits 0.
+    const vueFile = join(dir, 'vue.json');
+    writeFileSync(vueFile, JSON.stringify(vueBase));
+    const ok = run('check', vueFile);
+    assert.equal(ok.status, 0, ok.stdout);
+  });
+
+  it('marks a change to a file-level tag as a modified file with the base-side tags', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'dyffle-'));
+    try {
+      cpSync(join(fixture, 'base'), tmp, { recursive: true });
+      git(tmp, 'init', '-q', '-b', 'main');
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-qm', 'base');
+      const b = buildBaseIndex({ root: tmp });
+      const f = 'src/reports/report-labels.ts';
+      writeFileSync(join(tmp, f), readFileSync(join(tmp, f), 'utf8').replace('Own the titles', 'Own the titles and colours'));
+      const m = merge(b, buildOverlay({ root: tmp, baseRef: 'main' }));
+      const file = node(m, f);
+      assert.equal(file.change.status, 'modified');
+      assert.equal(file.change.modelChanged, true);
+      assert.equal(file.change.previousModel.responsibility, 'Own the titles reports are shown with.');
+      assert.equal(node(m, `${f}#reportTitle`).change, undefined);
+      assert.deepEqual(m.modelDiff.mechanisms.map((d) => [d.id, d.status, d.fields]), [['report-labels', 'changed', ['responsibility']]]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
 

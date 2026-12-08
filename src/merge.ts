@@ -1,11 +1,14 @@
+import { attachDesign } from './design.js';
 import { finalize } from './finalize.js';
 import { buildModel, modelDiff } from './model.js';
 import { reach, reachGraph, testedBy } from './reach.js';
-import type { AffectedRoute, Checks, DanglingReference, Index, ModuleEdge, SignatureChange, SymbolNode, TestReach } from './schema.js';
+import type { AffectedRoute, Design, Checks, DanglingReference, Index, ModuleEdge, SignatureChange, SymbolNode, TestReach } from './schema.js';
 
 export interface MergeOptions {
   /** How many caller steps to follow for routes and tests. Default 8. */
   depth?: number;
+  /** Design overlay to link the merged model with. Default: the base index's design, if any. */
+  design?: Design;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -75,6 +78,7 @@ export function merge(base: Index, overlay: Index, opts: MergeOptions = {}): Ind
   finalize(merged);
   merged.model = buildModel(merged);
   merged.modelDiff = modelDiff(base, merged);
+  attachDesign(merged, opts.design ?? base.design);
   const tested = testedBy(merged, { depth: opts.depth ?? 8 });
   for (const n of merged.nodes) {
     const t = tested.get(n.id);
@@ -87,11 +91,12 @@ export function merge(base: Index, overlay: Index, opts: MergeOptions = {}): Ind
 /**
  * The codebase as a merged index sees it after the change: a base index of
  * the PR head, to overlay a later change on. Removed files, modules and
- * symbols are dropped and every change mark is cleared.
+ * symbols are dropped and every change mark is cleared. The design stays
+ * and is linked to the new model.
  */
 export function rebase(merged: Index, commit?: string): Index {
   if (merged.kind !== 'merged') throw new Error(`Expected a merged index, got "${merged.kind}"`);
-  const { pr: _pr, checks: _checks, model: _model, modelDiff: _modelDiff, ...rest } = clone(merged);
+  const { pr: _pr, checks: _checks, model: _model, modelDiff: _modelDiff, designLink: _designLink, ...rest } = clone(merged);
   const index: Index = {
     ...rest,
     kind: 'base',
@@ -103,7 +108,7 @@ export function rebase(merged: Index, commit?: string): Index {
   if (commit) index.commit = commit;
   finalize(index);
   index.model = buildModel(index);
-  return index;
+  return attachDesign(index, index.design);
 }
 
 /** Module dependency edges: @Module imports and plain file imports that cross modules. */

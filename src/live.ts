@@ -7,7 +7,7 @@ import { buildBaseIndex, buildOverlay, TOOL_VERSION, type Logger, type OverlayOp
 import { branchCommits, diffBetween, extractCommit, git, headCommit, liveRef, mergeBase, showFile, updateRef, worktreeTree, type BranchCommit } from './git.js';
 import { merge, rebase } from './merge.js';
 import { isReviewKey, readReviewInput, ReviewStore, type Review } from './reviews.js';
-import { SCHEMA_VERSION, type Index } from './schema.js';
+import { SCHEMA_VERSION, type Design, type Index } from './schema.js';
 import type { LiveSource } from './serve.js';
 
 export interface WatchOptions extends ProjectOptions {
@@ -22,6 +22,8 @@ export interface WatchOptions extends ProjectOptions {
    * set of project options (the root's place in the repository, tsconfig, include and exclude).
    */
   baseCacheDir?: string;
+  /** Design overlay every dyffle's model is linked with. */
+  design?: Design;
   log?: Logger;
 }
 
@@ -379,7 +381,7 @@ export class LiveSession implements LiveSource {
       buildOverlay({ ...project, diff: diffBetween(this.root, c.parent, c.sha), baseCommit: c.parent, headCommit: c.sha }),
     );
     overlay.pr!.title = c.subject;
-    return merge(parentIndex, overlay, { depth: this.opts.depth });
+    return merge(parentIndex, overlay, { depth: this.opts.depth, design: this.opts.design });
   }
 
   /**
@@ -439,7 +441,7 @@ export class LiveSession implements LiveSource {
         merge(
           from.index,
           buildOverlay({ ...this.project, analyzer, diff: diffBetween(this.root, from.commit, tree), baseCommit: from.commit, ...(head ? { headCommit: head } : {}), ...extra }),
-          { depth: this.opts.depth },
+          { depth: this.opts.depth, design: this.opts.design },
         ),
       );
     const branch = dyffle(this.base!, { baseRef: this.opts.baseRef });
