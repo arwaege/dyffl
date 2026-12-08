@@ -542,6 +542,15 @@ describe('NestJS fixture: base index, PR overlay, merge', () => {
     assert.ok(!html.slice(html.indexOf('DYFFLE_DATA'), html.indexOf('</script>', html.indexOf('DYFFLE_DATA'))).includes('<'));
   });
 
+  it('ships a viewer whose script parses, with the mechanisms lens and its toggles', async () => {
+    const { Script } = await import('node:vm');
+    const page = readFileSync(fileURLToPath(new URL('../viewer/index.html', import.meta.url)), 'utf8');
+    const script = page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Script(script));
+    for (const id of ['showLens', 'showDesign', 'designWrap']) assert.match(page, new RegExp(`id="${id}"`));
+    for (const fn of ['renderMechMap', 'renderMechanism', 'renderMechanisms', 'lensLine']) assert.match(script, new RegExp(`function ${fn}\\(`));
+  });
+
   it('serves several merged indexes to switch between', async () => {
     assert.match(standaloneHtml([{ label: 'a', index: merged }, { label: 'b', index: merged }]), /<script>window\.DYFFLE_LIST = \[\{"label":"a","index":\{/);
     const { server, url } = await serve([{ label: 'one', index: '{"n":1}' }, { label: 'two', index: '{"n":2}' }], { port: 0 });

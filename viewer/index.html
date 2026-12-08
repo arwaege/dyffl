@@ -427,6 +427,53 @@ details.file>summary.fhead:hover{background:var(--line)}
 details.sym.focus{box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft)}
 details.sym.focus>summary .sname{color:var(--accent)}
 .lareas{color:var(--muted);margin-left:6px;white-space:nowrap}
+
+/* Mechanisms lens: the model's mechanics and entities as boxes, and the lens line on code */
+.node.mech .kd{font:600 10px var(--sans);letter-spacing:.06em;fill:var(--muted)}
+.node.mech .rs{font:12.5px var(--sans);fill:var(--muted)}
+.node.mech.ent rect.box{fill:var(--surface-2)}
+.node.mech rect.box{pointer-events:all}
+.node.mech.m-planned rect.box{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-width:1.5}
+.node.mech.m-planned .bar{fill:none}
+.node.mech.m-planned .nm{fill:var(--accent)}
+.node.mech.m-untracked{opacity:.55}
+.node.mech.m-untracked:hover,.node.mech.m-untracked.sel{opacity:1}
+.node.mech.p-removed .nm{text-decoration:line-through}
+.node.mech .st{font:600 10.5px var(--sans);fill:var(--muted)} .node.mech .st.differs{fill:var(--mod)} .node.mech .st.planned{fill:var(--accent)}
+.node.mech .st.added{fill:var(--add)} .node.mech .st.removed{fill:var(--del)} .node.mech .st.changed{fill:var(--mod)}
+.edge.m-und{stroke:var(--mod);stroke-width:2}
+.edge.m-unused{stroke:var(--muted);stroke-dasharray:2 4}
+.edge.m-design{stroke:var(--accent);stroke-dasharray:6 4}
+.node.mech .meta .t{fill:var(--mod)}
+.stagebar .lensonly,.stagebar.lens .fmap{display:none !important}
+.stagebar.lens .lensonly{display:flex !important}
+.mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)}
+.mcrumb{font-size:12.5px;color:var(--muted);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mcrumb b{color:var(--ink);font-weight:500;word-break:break-all}
+.mpill{font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid var(--stroke);color:var(--muted);white-space:nowrap}
+.mpill.planned{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.mpill.built,.mpill.added{border-color:var(--add);color:var(--add)}
+.mpill.differs,.mpill.changed,.mpill.touched{border-color:var(--mod);color:var(--mod)}
+.mpill.removed{border-color:var(--del);color:var(--del)}
+.mpill.untracked{border-style:dotted}
+.mfields{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 4px;font-size:13px}
+.mfields dt{color:var(--muted)} .mfields dd{margin:0;word-break:break-word}
+.mfields ul{margin:0;padding-left:16px}
+.mvs{border:1px solid var(--mod);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+.mvs b{display:block;font-weight:600;margin-bottom:4px}
+.mvs .l{display:grid;grid-template-columns:56px 1fr;gap:2px 8px}
+.mvs .l span:nth-child(odd){color:var(--muted)}
+.mfile{font:12px var(--mono);color:var(--muted);margin:10px 0 2px;word-break:break-all}
+.mnone{border:1.5px dashed var(--accent);border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0}
+.mdep{font-size:12.5px}
+.mdep.und{border-color:var(--mod);color:var(--mod)} .mdep.unused{border-style:dashed;color:var(--muted)} .mdep.design{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.lensline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-size:12.5px;color:var(--muted);text-align:left}
+button.lensline:hover{border-color:var(--accent)}
+.lensline b{color:var(--ink);font-weight:600}
+.lensline .x{color:var(--mod)}
+.mempty{max-width:560px;margin:40px auto;padding:20px;border:1px dashed var(--stroke);border-radius:12px;background:var(--surface);color:var(--muted);font-size:13.5px}
+.mempty b{color:var(--ink)}
+.mempty pre{font:12px var(--mono);background:var(--surface-2);color:var(--ink);padding:8px 10px;border-radius:8px;overflow:auto}
 </style>
 </head>
 <body>
@@ -463,12 +510,23 @@ details.sym.focus>summary .sname{color:var(--accent)}
       </nav>
       <button class="iconbtn mobile-only" id="optsBtn" type="button" aria-expanded="false" aria-controls="opts" aria-label="Map options"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h8m4 0h2M2 13h2m4 0h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="5" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="6" cy="13" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
       <div class="opts" id="opts">
-      <label class="toggle" id="allWrap"><input type="checkbox" id="showAll"> Show unchanged files</label>
-      <label class="toggle"><input type="checkbox" id="showLinks"> Show all links</label>
-      <label class="toggle"><input type="checkbox" id="showCycles"> Show existing cycles</label>
+      <label class="toggle fmap" id="allWrap"><input type="checkbox" id="showAll"> Show unchanged files</label>
+      <label class="toggle fmap"><input type="checkbox" id="showLinks"> Show all links</label>
+      <label class="toggle fmap"><input type="checkbox" id="showCycles"> Show existing cycles</label>
       <label class="toggle"><input type="checkbox" id="showTests"> Count test files</label>
       <label class="toggle" id="layersWrap" hidden><input type="checkbox" id="showLayers"> Functions in layers</label>
-      <div class="legend" aria-label="Legend">
+      <label class="toggle" title="The structural model: one box per @mechanic and @entity, with their dependencies"><input type="checkbox" id="showLens"> Mechanisms</label>
+      <label class="toggle" id="designWrap" hidden title="The planned design: planned elements, design-only links and differences"><input type="checkbox" id="showDesign" checked> Design overlay</label>
+      <div class="legend lensonly" aria-label="Legend of the mechanisms lens">
+        <span><i style="border:1.5px solid var(--stroke)"></i>Mechanic</span>
+        <span><i style="border:1.5px solid var(--stroke);border-radius:50%;background:var(--surface-2)"></i>Entity</span>
+        <span><i style="border:1.5px dashed var(--accent)"></i>Planned</span>
+        <span><b style="color:var(--edge)"></b>Declared and used</span>
+        <span><b style="color:var(--mod);border-top-width:2px"></b>Used, undeclared</span>
+        <span><b style="color:var(--muted);border-top-style:dotted"></b>Declared, unused</span>
+        <span><b style="color:var(--accent);border-top-style:dashed"></b>Design only</span>
+      </div>
+      <div class="legend fmap" aria-label="Legend">
         <span><i style="background:var(--mod)"></i>Changed</span>
         <span><i style="background:var(--add)"></i>New</span>
         <span><i style="background:var(--del)"></i>Removed</span>
@@ -509,13 +567,14 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 let D, byId, modById, fileByPath, nodesByFile, M, FG, folder = '', projectRoot = '';
 let selected = null, showAll = false, showLinks = false, showCycles = false, showTests = false, showLayers = false, history = [];
+let lensOn = false, showDesign = true, untrackedOpen = false;
 
 /* ---------- Model ---------- */
 function build() {
   byId = new Map(D.nodes.map(n => [n.id, n]));
   nodesByFile = new Map();
   for (const n of D.nodes) { if (!nodesByFile.has(n.file)) nodesByFile.set(n.file, []); nodesByFile.get(n.file).push(n); }
-  FG = null;
+  FG = null; MD = null;
   moduleRoots.clear(); compacted.clear();
   projectRoot = commonDir(D.files.map(f => f.path));
   modById = new Map(D.modules.map(m => [m.id, m]));
@@ -975,6 +1034,8 @@ function renderGraph() {
   const cv = $('#canvas');
   hoverMod = null;
   $('#layersWrap').hidden = !moduleAt(folder);
+  $('#designWrap').hidden = !D.designLink;
+  if (lensOn) return renderMechMap();
   if (layerModule()) return renderLayers(layerModule());
   const G = graph();
   renderCrumbs();
@@ -1131,6 +1192,205 @@ function renderLayers(mod) {
   if (key !== cam.key) { cam.key = key; fitCam(); }
   else { clampCam(); applyCam(); }
 }
+
+/* ---------- Mechanisms lens ---------- */
+// The structural model (`D.model`), the design it is compared with (`D.design`, `D.designLink`) and
+// what the change did to it (`D.modelDiff`), joined per id. The lens draws one box per mechanic and
+// entity in columns by dependency depth (what depends on others on the left), with declared and used
+// dependencies as links. Code is one click away: mechanism → its symbols → source or diff.
+let MD = null;
+const MH = 96, UNTRACKED_FOLD = 4;
+function mechData() {
+  if (MD && MD.D === D) return MD;
+  const els = new Map(), symMech = new Map();
+  const el = (id, kind) => { let e = els.get(id); if (!e) els.set(id, e = { id, kind, code: null, design: null, link: null, diff: null }); return e; };
+  const all = x => [...(x?.mechanisms || []), ...(x?.entities || [])];
+  for (const c of all(D.model)) { el(c.id, c.kind).code = c; for (const s of c.symbols || []) symMech.set(s, c.id); }
+  for (const d of all(D.design)) el(d.id, d.kind).design = d;
+  for (const l of all(D.designLink)) el(l.id, l.kind).link = l;
+  for (const x of all(D.modelDiff)) el(x.id, x.kind).diff = x;
+  for (const e of els.values()) {
+    e.status = e.link?.status || null;
+    e.f = e.code || e.design || { ...(e.diff?.previous || {}) };
+    e.removed = e.diff?.status === 'removed';
+    const syms = (e.code?.symbols || []).map(s => byId.get(s)).filter(Boolean);
+    e.nSyms = syms.length;
+    e.nFiles = e.code?.files?.length || 0;
+    e.tests = hasTestCases() ? new Set(syms.filter(isFn).flatMap(n => directTests(n).map(t => t.id))).size : null;
+  }
+  return (MD = { D, els, symMech, hasDesign: !!D.designLink, any: els.size > 0 });
+}
+const useDesign = () => mechData().hasDesign && showDesign;
+/** The mechanic or entity a node belongs to: its own tag, else its class's or its file's. */
+function mechOf(id) {
+  const md = mechData();
+  for (let n = byId.get(id), k = 0; n && k < 4; k++) {
+    if (md.symMech.has(n.id)) return md.symMech.get(n.id);
+    if (n.model?.id) return n.model.id;
+    n = n.parent ? byId.get(n.parent) : n.kind !== 'file' ? byId.get(n.file) : null;
+  }
+  return null;
+}
+/** The mechanism the lens marks: the one open in the panel, or the one of the open symbol. */
+const lensSel = () => view.type === 'mechanism' ? view.id : view.type === 'symbol' ? mechOf(view.id) : null;
+/**
+ * Links between elements. ok: declared in dependsOn and used by the code. und: used, not declared.
+ * unused: declared, the code never uses it. design: only the design has it (from or to planned code,
+ * or a design dependency the code does not declare).
+ */
+function mechEdges() {
+  const md = mechData(), edges = [];
+  for (const a of md.els.values()) {
+    const decl = new Set(a.code?.dependsOn || []), uses = new Set(a.code?.uses || []), des = new Set(a.design?.dependsOn || []);
+    for (const b of new Set([...decl, ...uses, ...des])) {
+      const t = md.els.get(b);
+      if (b === a.id || !t) continue;
+      const kind = !a.code ? 'design' : decl.has(b) && uses.has(b) ? 'ok' : uses.has(b) ? 'und' : decl.has(b) ? (t.code ? 'unused' : 'design') : 'design';
+      edges.push({ from: a.id, to: b, kind });
+    }
+  }
+  return edges;
+}
+const DEP_WORD = { ok: 'declared and used', und: 'used, not declared in dependsOn', unused: 'declared, never used by its code', design: 'only in the design' };
+/** The elements on the map; untracked ones fold into one box when there are many of them. */
+function mechVisible() {
+  const md = mechData(), sel = lensSel(), ud = useDesign();
+  const ids = [...md.els.values()].filter(e => e.code || e.removed || (ud && e.design)).map(e => e.id);
+  const fold = ud && !untrackedOpen ? ids.filter(id => { const e = md.els.get(id); return e.status === 'untracked' && !e.diff && id !== sel; }) : [];
+  if (fold.length < UNTRACKED_FOLD) return { ids, folded: [] };
+  const f = new Set(fold);
+  return { ids: ids.filter(id => !f.has(id)), folded: fold };
+}
+function renderMechMap() {
+  const cv = $('#canvas'), md = mechData(), ud = useDesign();
+  $('#designWrap').hidden = !md.hasDesign;
+  // The location bar names the lens instead of a folder.
+  $('#crumbs').hidden = false; $('#upBtn').hidden = true;
+  const nM = [...md.els.values()].filter(e => e.kind === 'mechanic').length, nE = md.els.size - nM;
+  $('#ltrail').innerHTML = `<b>Mechanisms</b><span class="lareas">· ${plural(nM, 'mechanic')}, ${nE} ${nE === 1 ? 'entity' : 'entities'}${md.hasDesign ? ` · design${D.designLink.title ? ': ' + esc(D.designLink.title) : ''}` : ''}</span>`;
+  $('#lcur').innerHTML = '<b>Mechanisms</b>';
+  if (!md.any) {
+    cv.innerHTML = `<div class="mempty"><b>No mechanisms here yet.</b><p>Tag a declaration's JSDoc with the mechanic or entity it belongs to, and give one declaration per id its fields:</p>
+<pre>/**
+ * @mechanic unit-conversion
+ * @responsibility Convert between units.
+ * @dependsOn unit-table
+ */
+export class UnitConverter { … }</pre>
+<p>Or plan one first in <code>dyffle.design.json</code> (pass <code>--design</code>) to preview an architecture before it has code. See <a href="https://github.com/hansvertriest/dyff#the-model-in-the-code-dyffle-model" target="_blank" rel="noopener">“The model in the code” in the README</a>.</p></div>`;
+    boxPos = new Map(); cam.key = 'mech-empty';
+    return;
+  }
+  const { ids, folded } = mechVisible(), set = new Set(ids);
+  const edges = mechEdges().filter(e => set.has(e.from) && set.has(e.to) && (ud || e.kind !== 'design'));
+  // Depth: the longest chain of dependencies below an element; cycles count once.
+  const depth = new Map(), outs = id => edges.filter(e => e.from === id).map(e => e.to);
+  const visit = (id, stack) => {
+    if (depth.has(id)) return depth.get(id); if (stack.has(id)) return 0;
+    stack.add(id); let d = 0; for (const t of outs(id)) d = Math.max(d, visit(t, stack) + 1); stack.delete(id);
+    depth.set(id, d); return d;
+  };
+  ids.forEach(id => visit(id, new Set()));
+  const maxD = Math.max(0, ...depth.values()), cols = [];
+  for (const id of ids) (cols[maxD - depth.get(id)] ||= []).push(id);
+  if (folded.length) (cols[maxD] ||= []).push('mech:untracked');
+  const row = new Map();
+  cols.forEach(col => {
+    if (!col) return;
+    const score = id => { const ps = edges.filter(e => e.to === id && row.has(e.from)).map(e => row.get(e.from)); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e3; };
+    const kindRank = id => md.els.get(id)?.kind === 'entity' ? 1 : id === 'mech:untracked' ? 2 : 0;
+    col.sort((a, b) => kindRank(a) - kindRank(b) || score(a) - score(b) || a.localeCompare(b));
+    col.forEach((id, i) => row.set(id, i));
+  });
+  const colH = c => c.length * (MH + RG) - RG, fullH = Math.max(MH, ...cols.map(c => c ? colH(c) : 0));
+  const pos = new Map(), col = new Map();
+  cols.forEach((c, ci) => { if (!c) return; let y = PAD + (fullH - colH(c)) / 2; c.forEach(id => { pos.set(id, { x: PAD + ci * (W + CG), y, h: MH }); col.set(id, ci); y += MH + RG; }); });
+  let width = PAD * 2 + cols.length * (W + CG) - CG, height = PAD * 2 + fullH + 30;
+  const sel = lensSel(), near = sel && set.has(sel) ? new Set([sel, ...edges.filter(e => e.from === sel).map(e => e.to), ...edges.filter(e => e.to === sel).map(e => e.from)]) : null;
+  const op = new Map(), ip = new Map();
+  const spread = (list, map) => { const k = list.length; list.forEach((e, i) => map.set(e, k < 2 ? 0 : (i - (k - 1) / 2) * Math.min(12, 44 / (k - 1)))); };
+  for (const id of ids) {
+    spread(edges.filter(e => e.from === id).sort((a, b) => pos.get(a.to).y - pos.get(b.to).y), op);
+    spread(edges.filter(e => e.to === id).sort((a, b) => pos.get(a.from).y - pos.get(b.from).y), ip);
+  }
+  // A link that skips columns runs in a lane under the boxes it passes.
+  const bottom = cols.map(c => c ? Math.max(...c.map(id => pos.get(id).y + MH)) : PAD);
+  let eh = '', lanes = 0;
+  for (const e of edges) {
+    const a = pos.get(e.from), b = pos.get(e.to), ca = col.get(e.from), cb = col.get(e.to);
+    const x1 = a.x + W, y1 = a.y + MH / 2 + op.get(e), x2 = b.x - 6, y2 = b.y + MH / 2 + ip.get(e);
+    let d;
+    if (cb === ca + 1) {
+      const dx = (x2 - x1) / 2;
+      d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+    } else if (cb > ca + 1) {
+      const ly = Math.max(...bottom.slice(ca + 1, cb)) + 22 + 12 * lanes++, gs = x1 + CG / 2, ge = b.x - CG / 2, k = CG * 0.42;
+      height = Math.max(height, ly + PAD);
+      d = `M${x1},${y1} C${x1 + k},${y1} ${gs - 4},${ly} ${gs + 14},${ly} L${ge - 14},${ly} C${ge + 4},${ly} ${x2 - k},${y2} ${x2},${y2}`;
+    } else {
+      const bx1 = a.x + W / 2, by1 = a.y + MH, bx2 = b.x + W / 2 + 10, by2 = b.y + MH + 6, lo = Math.max(by1, by2) + 40;
+      height = Math.max(height, lo + PAD);
+      d = `M${bx1},${by1} C${bx1},${lo} ${bx2},${lo} ${bx2},${by2}`;
+    }
+    const dim = near && !(e.from === sel || e.to === sel);
+    const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
+    eh += `<path class="edge m-${e.kind}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${d}" marker-end="url(#${mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
+  }
+  let nh = '';
+  const prCls = { added: 's-added', removed: 's-removed', changed: 's-modified', touched: 's-modified' };
+  for (const [id, p] of pos) {
+    if (id === 'mech:untracked') {
+      nh += `<g class="node mech m-untracked" data-k="${id}" data-action="mech-untracked" tabindex="0" role="button" aria-label="${folded.length} untracked elements" transform="translate(${p.x},${p.y})">
+        <rect class="box" width="${W}" height="${MH}" rx="10" stroke-dasharray="2 3"/><rect class="bar" x="0" y="0" width="5" height="${MH}" rx="2.5"/>
+        <text class="kd" x="18" y="22">NOT IN THE DESIGN</text><text class="nm" x="18" y="44">${folded.length} untracked</text>
+        <text class="rs" x="18" y="64">${esc(clip(folded.join(', '), 34))}</text><text class="meta" x="18" y="84">${isMobile() ? 'Tap' : 'Click'} to show them</text>
+        <title>${esc('Tagged in the code, not in the design:\n' + folded.join('\n'))}</title></g>`;
+      continue;
+    }
+    const e = md.els.get(id), f = e.f, planned = ud && e.status === 'planned';
+    const st = [e.diff && e.diff.status !== 'touched' && `<tspan class="${e.diff.status}">${e.diff.status}</tspan>`, ud && e.status && e.status !== 'built' && `<tspan class="${e.status}">${e.status === 'differs' ? '≠ differs' : e.status}</tspan>`].filter(Boolean).join(' · ');
+    const c = e.diff?.counts;
+    const pr = c ? `<tspan class="a">+${c.added}</tspan> <tspan class="t">~${c.modified}</tspan> <tspan class="d">−${c.removed}</tspan> · ` : '';
+    const meta = planned && !e.code ? 'no code yet' : `${pr}${plural(e.nFiles, 'file')} · ${plural(e.nSyms, 'symbol')}${e.tests !== null && !c ? ` · ${plural(e.tests, 'test')}` : ''}`;
+    const cls = ['node', 'mech', e.kind === 'entity' ? 'ent' : '', ud && e.status ? 'm-' + e.status : '', e.diff ? 'p-' + e.diff.status + ' ' + prCls[e.diff.status] : '', id === sel ? 'sel' : '', near && !near.has(id) ? 'dim' : ''].join(' ');
+    const what = f.responsibility || f.holds || '';
+    nh += `<g class="${cls}" data-k="${esc(id)}" data-mech="${esc(id)}" tabindex="0" role="button" aria-label="${esc(`${e.kind} ${id}${ud && e.status ? ', ' + e.status : ''}${e.diff ? ', ' + e.diff.status + ' in this change' : ''}`)}" transform="translate(${p.x},${p.y})">
+      <rect class="box" width="${W}" height="${MH}" rx="${e.kind === 'entity' ? 18 : 10}"/><rect class="bar" x="0" y="0" width="5" height="${MH}" rx="2.5"/>
+      <text class="kd" x="18" y="22">${e.kind === 'entity' ? 'ENTITY' : 'MECHANIC'}</text>${st ? `<text class="st" x="${W - 12}" y="22" text-anchor="end">${st}</text>` : ''}
+      <text class="nm" x="18" y="44">${esc(clip(id, 26))}</text>
+      <text class="rs" x="18" y="64">${esc(clip(what, 34))}</text>
+      <text class="meta" x="18" y="84">${meta}</text><title>${esc(`${id}\n${what}`)}</title></g>`;
+  }
+  boxPos = pos;
+  const vw = Math.max(width, 300);
+  const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u']];
+  cv.innerHTML = `<svg viewBox="0 0 ${vw} ${height}" width="${vw}" height="${height}" role="img" aria-label="Mechanisms and entities">
+    <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
+    ${eh}${nh}</svg>`;
+  cam.w = vw; cam.h = height;
+  const key = `mech|${vw}x${height}`;
+  if (key !== cam.key) { cam.key = key; fitCam(); }
+  else { clampCam(); applyCam(); }
+}
+/** The lens line on a symbol: its mechanism and status, and the other mechanisms its code calls into. */
+function lensLine(n) {
+  const md = mechData();
+  if (!md.any || n.test) return '';
+  const id = mechOf(n.id), e = id && md.els.get(id), ud = useDesign();
+  const decl = new Set([...(e?.code?.dependsOn || []), ...(ud ? e?.design?.dependsOn || [] : [])]);
+  const cross = [...new Set(n.uses.map(mechOf).filter(m => m && m !== id))]
+    .map(m => `<code>${esc(m)}</code>${e && !decl.has(m) ? ' <span class="x">⚠ not in dependsOn</span>' : ''}`);
+  const head = e ? `${e.kind} <b>${esc(id)}</b>${ud && e.status ? ' ' + mpill(e.status) : ''}${e.diff ? ' ' + mpill(e.diff.status) : ''}` : 'In no mechanism (untagged code)';
+  return `<button type="button" class="lensline" ${e ? `data-mech="${esc(id)}"` : 'data-action="lens-home"'} title="Open in the mechanisms lens">◈ ${head}${cross.length ? ` · calls into ${cross.join(', ')}` : ''}</button>`;
+}
+/** A use that crosses into another mechanism, for the symbol's list of uses. */
+function crossNote(from, to) {
+  const a = mechOf(from), b = mechOf(to);
+  if (!b || a === b) return '';
+  const e = a && mechData().els.get(a);
+  return ` · ↦ ${esc(b)}${e && !(e.code?.dependsOn || []).includes(b) ? ' ⚠ undeclared' : ''}`;
+}
+const mpill = (s, title = '') => s ? `<span class="mpill ${esc(s)}"${title ? ` title="${esc(title)}"` : ''}>${esc(s)}</span>` : '';
 
 /* ---------- Pan and zoom ---------- */
 // The map is drawn at its natural size and moved with a transform: drag or scroll to pan,
@@ -1766,6 +2026,108 @@ function renderFolder(dir) {
     ${affected.length ? `<h3>Not changed, but use changed code<span class="count">${affected.length}</span></h3><div class="refs">${affected.map(f => symBtn(f.path)).join('')}</div>` : ''}`;
 }
 
+/* ---------- Mechanism ---------- */
+// The panels of the mechanisms lens: the whole model, and one mechanic or entity with the code that
+// belongs to it. A symbol opens in the second sidebar (on phones: in this one), so the mechanism stays.
+const FIELD_NAMES = { kind: 'Kind', responsibility: 'Responsibility', hides: 'Hides', interface: 'Interface', holds: 'Holds', invariants: 'Invariants', dependsOn: 'Depends on', rejected: 'Rejected' };
+const fieldVal = v => Array.isArray(v) ? (v.length ? v.map(x => `<code>${esc(x)}</code>`).join(', ') : '<i>none</i>') : v === undefined || v === null || v === '' ? '<i>not set</i>' : esc(String(v));
+const lensCrumb = (...parts) => `<p class="mcrumb"><button class="linkbtn" data-action="lens-home">Mechanisms</button>${parts.map(p => `<span>›</span>${p}`).join('')}</p>`;
+const mechChip = (id, extra = '', cls = '') => `<button class="chip ${cls}" data-mech="${esc(id)}"${extra ? ` title="${esc(extra)}"` : ''}>${esc(id)}</button>`;
+/** A symbol of a mechanism: opens in the second sidebar, with its test badge and how the change touched it. */
+function mechSymBtn(id, mech) {
+  const n = byId.get(id);
+  if (!n) return `<button disabled>${esc(short(id))} <small>not in this index</small></button>`;
+  const ch = changeOf(n), tests = isFn(n) && hasTestCases() ? (gapOf(n) === 'none' ? ' · no tests' : gapOf(n) === 'through' ? ' · only via callers' : ' · ' + plural(directTests(n).length, 'test')) : '';
+  return `<button data-sym="${esc(id)}" data-side="1" data-from="${esc(mech)}" class="${ch ? 'inpr' : ''}">${esc(n.kind === 'file' ? 'top of file' : short(id))} <small>${esc(n.kind)}${n.kind !== 'file' ? ' :' + n.range[0] : ''}${tests}${ch ? ' · ' + statusWord(ch.status) + ' in this PR' : ''}</small></button>`;
+}
+function mechFields(f, skip = new Set()) {
+  const rows = ['hides', 'interface', 'holds', 'invariants', 'rejected'].filter(k => !skip.has(k) && f[k] && (!Array.isArray(f[k]) || f[k].length));
+  return rows.length ? `<dl class="mfields">${rows.map(k => `<dt>${FIELD_NAMES[k]}</dt><dd>${Array.isArray(f[k]) ? `<ul>${f[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(f[k])}</dd>`).join('')}</dl>` : '';
+}
+const rulesFor = id => (D.designLink?.rules || []).filter(r => (r.appliesTo || []).includes(id));
+const questionsFor = id => (D.designLink?.openQuestions || []).filter(q => (q.affects || []).includes(id));
+const rulesHtml = rs => rs.map(r => `<p class="note"><b>${esc(r.id)}</b> ${esc(r.text)}${r.appliesTo?.length ? ` <small>· ${r.appliesTo.map(esc).join(', ')}</small>` : ''}</p>`).join('');
+const questionsHtml = qs => qs.map(q => `<p class="note"><b>${esc(q.id)}</b> ${esc(q.question)}${q.options?.length ? `<br><small>Options: ${q.options.map(esc).join(' · ')}</small>` : ''}</p>`).join('');
+/** The whole model: counts, what the change did, problems, rules and open questions, and every element. */
+function renderMechanisms() {
+  const md = mechData(), ud = useDesign();
+  if (!md.any) {
+    out.innerHTML = `${panelTop()}<h2>Mechanisms</h2><p class="lead">This codebase has no <code>@mechanic</code> or <code>@entity</code> tags and no design.</p>
+      <p class="note">Tag the declaration that owns a piece of logic with <code>/** @mechanic &lt;id&gt; */</code> (data: <code>@entity &lt;id&gt;</code>), and give one declaration per id its fields (<code>@responsibility</code>, <code>@hides</code>, <code>@interface</code>, <code>@dependsOn</code>). To preview an architecture before it has code, pass a <code>dyffle.design.json</code> with <code>--design</code>. See “The model in the code” in the README.</p>`;
+    return;
+  }
+  const els = [...md.els.values()].sort((a, b) => (a.kind === 'entity') - (b.kind === 'entity') || a.id.localeCompare(b.id));
+  const changed = els.filter(e => e.diff);
+  const warns = D.model?.warnings || [];
+  const row = e => `<button class="row" data-mech="${esc(e.id)}"><span class="main"><code>${esc(e.id)}</code> ${ud ? mpill(e.status) : ''} ${e.diff ? mpill(e.diff.status) : ''}</span><span class="sub">${esc(e.kind)}${e.f.responsibility || e.f.holds ? ' · ' + esc(clip(e.f.responsibility || e.f.holds, 80)) : ''}</span></button>`;
+  const DL = D.designLink, c = DL?.counts;
+  out.innerHTML = `${panelTop()}
+    <h2>Mechanisms</h2><p class="path">${esc(D.root)}</p>
+    <div class="stats">
+      <div><b>${els.filter(e => e.kind === 'mechanic').length}</b><span>mechanics</span></div>
+      <div><b>${els.filter(e => e.kind === 'entity').length}</b><span>${els.filter(e => e.kind === 'entity').length === 1 ? 'entity' : 'entities'}</span></div>
+      ${ud && c ? `<div><b>${c.built}</b><span>built</span></div><div><b>${c.planned}</b><span>planned</span></div><div><b>${c.differs}</b><span>differ</span></div><div><b>${c.untracked}</b><span>untracked</span></div>` : ''}
+    </div>
+    ${md.hasDesign ? `<p class="note">Compared with the design${DL.title ? ` <b>${esc(DL.title)}</b>` : ''}. Planned elements are dashed and have no code yet; untracked ones are tagged in the code but not in the design.</p>` : '<p class="note">No design to compare with. Pass <code>--design</code> (or add <code>dyffle.design.json</code>) to see planned elements and differences.</p>'}
+    ${D.modelDiff ? `<h3>Changed by this PR<span class="count">${changed.length}</span></h3>${changed.length ? `<div class="check">${changed.map(row).join('')}</div>` : '<p class="ok">None. The change leaves the model\'s code and fields alone.</p>'}` : ''}
+    ${warns.length ? `<h3>Model problems<span class="count warn">${warns.length}</span></h3>${warns.map(w => `<p class="note"><button class="linkbtn" data-mech="${esc(w.id)}">${esc(w.id)}</button> ${esc(w.message)}</p>`).join('')}` : ''}
+    ${ud && DL.rules.length ? `<h3>Rules<span class="count">${DL.rules.length}</span></h3>${rulesHtml(DL.rules)}` : ''}
+    ${ud && DL.openQuestions.length ? `<h3>Open questions<span class="count">${DL.openQuestions.length}</span></h3>${questionsHtml(DL.openQuestions)}` : ''}
+    <h3>All elements<span class="count">${els.length}</span></h3><div class="check">${els.map(row).join('')}</div>
+    <p class="foot">Links: solid when a dependency is declared and used, amber when the code uses an element it does not declare, dotted when a declared one is never used, dashed blue when only the design has it.</p>`;
+}
+function renderMechanism(id) {
+  const md = mechData(), e = md.els.get(id), ud = useDesign();
+  if (!e) { out.innerHTML = `${panelTop()}${lensCrumb(`<b>${esc(id)}</b>`)}<p class="empty">“${esc(id)}” is not in this model.</p>`; return; }
+  const f = e.f, code = e.code, planned = !code && !e.removed;
+  const decl = new Set(code?.dependsOn || []), uses = new Set(code?.uses || []), des = new Set(ud ? e.design?.dependsOn || [] : []);
+  const deps = [...new Set([...decl, ...uses, ...des])].map(b => {
+    const kind = !code ? 'design' : decl.has(b) && uses.has(b) ? 'ok' : uses.has(b) ? 'und' : decl.has(b) ? (md.els.get(b)?.code ? 'unused' : 'design') : 'design';
+    const missing = !md.els.has(b);
+    return `<button class="chip mdep ${kind}" data-mech="${esc(b)}" title="${esc(missing ? 'In neither the code nor the design' : DEP_WORD[kind])}">${kind === 'und' ? '⚠ ' : ''}${esc(b)}${missing ? ' ?' : ''}<small> · ${kind === 'ok' ? '✓' : kind === 'und' ? 'undeclared' : kind === 'unused' ? 'unused' : 'design'}</small></button>`;
+  });
+  const usedBy = [...md.els.values()].filter(o => o.id !== id && ((o.code?.uses || []).includes(id) || (o.code?.dependsOn || []).includes(id) || (ud && (o.design?.dependsOn || []).includes(id))));
+  const diffs = ud && e.status === 'differs' ? e.link.differences || [] : [];
+  const x = e.diff;
+  const prBlock = x ? `<h3>In this PR ${mpill(x.status)}</h3>
+    <p class="note"><span class="n-a">+${x.counts.added}</span> <span class="n-d">−${x.counts.removed}</span> · ${x.counts.modified} modified symbol${x.counts.modified === 1 ? '' : 's'}${x.status === 'added' ? ' · new to the model' : x.status === 'removed' ? ' · no longer tagged anywhere' : ''}</p>
+    ${(x.fields || []).map(k => `<div class="mvs"><b>${esc(FIELD_NAMES[k] || k)} changed</b><div class="l"><span>Before</span><span>${fieldVal(x.previous?.[k])}</span><span>Now</span><span>${fieldVal(k === 'kind' ? e.kind : f[k])}</span></div></div>`).join('')}
+    ${x.symbols ? ['added', 'modified', 'removed'].filter(k => x.symbols[k].length).map(k => `<p class="mfile">${k}</p><div class="refs">${x.symbols[k].map(s => k === 'removed' ? `<button disabled>${esc(short(s))} <small>removed</small></button>` : mechSymBtn(s, id)).join('')}</div>`).join('') : ''}
+    ${x.retaggedIn?.length ? `<p class="mfile">moved in from another element</p><div class="refs">${x.retaggedIn.map(s => mechSymBtn(s, id)).join('')}</div>` : ''}
+    ${x.retaggedOut?.length ? `<p class="mfile">moved out to another element</p><div class="refs">${x.retaggedOut.map(s => byId.has(s) ? mechSymBtn(s, mechOf(s) || id) : `<button disabled>${esc(short(s))}</button>`).join('')}</div>` : ''}` : '';
+  // The code, file by file.
+  const byFile = new Map();
+  for (const s of code?.symbols || []) { const n = byId.get(s); if (!n) continue; if (!byFile.has(n.file)) byFile.set(n.file, []); byFile.get(n.file).push(s); }
+  const codeHtml = planned
+    ? `<div class="mnone">No code is tagged <code>@${esc(e.kind)} ${esc(id)}</code> yet. It exists only in the design.</div>
+       ${usedBy.length ? `<p class="note">Code that would depend on it:</p>${usedBy.map(o => `<p class="mfile">${mechChip(o.id)} ${o.code ? (o.code.dependsOn || []).includes(id) ? 'declares it in dependsOn' : 'uses it' : 'planned to depend on it'}</p>${o.code?.home ? `<div class="refs">${mechSymBtn(o.code.home, o.id)}</div>` : ''}`).join('')}` : '<p class="note">Nothing in the code or the design depends on it yet.</p>'}`
+    : `${[...byFile].map(([file, syms]) => `<p class="mfile">${esc(file)}</p><div class="refs">${syms.map(s => mechSymBtn(s, id)).join('')}</div>`).join('') || '<p class="note">No symbols.</p>'}`;
+  const impl = code?.implementations || [];
+  const home = code?.home;
+  out.innerHTML = `${panelTop()}
+    ${lensCrumb(`<b>${esc(id)}</b>`)}
+    <h2>${esc(id)}</h2>
+    <p class="path">${esc(e.kind)}${home ? ` · home <button class="linkbtn" data-sym="${esc(home)}" data-side="1" data-from="${esc(id)}">${esc(symLabel(home))}</button>` : ''}</p>
+    <div class="chips" style="margin-bottom:10px">${ud ? mpill(e.status) : ''}${x ? mpill(x.status, 'In this change') : ''}${e.nFiles ? `<span class="mpill">${plural(e.nFiles, 'file')}</span>` : ''}${e.nSyms ? `<span class="mpill">${plural(e.nSyms, 'symbol')}</span>` : ''}${e.tests !== null && code ? `<span class="mpill">${plural(e.tests, 'test')}</span>` : ''}</div>
+    ${f.responsibility ? `<p class="lead">${esc(f.responsibility)}</p>` : ''}
+    ${mechFields(f)}
+    ${diffs.length ? `<h3>Design vs code<span class="count warn">${diffs.length}</span></h3>${diffs.map(d => `<div class="mvs"><b>${esc(FIELD_NAMES[d.field] || d.field)}</b><div class="l"><span>Design</span><span>${fieldVal(d.design)}</span><span>Code</span><span>${fieldVal(d.code)}</span></div></div>`).join('')}` : ''}
+    ${prBlock}
+    <h3>Depends on<span class="count">${deps.length}</span></h3>${deps.length ? `<div class="chips">${deps.join('')}</div>` : '<p class="note">Nothing.</p>'}
+    ${rulesFor(id).length && ud ? `<h3>Rules that apply</h3>${rulesHtml(rulesFor(id))}` : ''}
+    ${questionsFor(id).length && ud ? `<h3>Open questions</h3>${questionsHtml(questionsFor(id))}` : ''}
+    ${(D.model?.warnings || []).filter(w => w.id === id).map(w => `<div class="warnn">${esc(w.message)}</div>`).join('')}
+    <h3>Code${code ? `<span class="count">${e.nSyms}</span>` : ''}</h3>${codeHtml}
+    ${impl.length ? `<h3>Implementations<span class="count">${impl.length}</span></h3><p class="note">Inferred: code outside it that refers to its symbols.</p><div class="refs">${impl.map(s => byId.has(s) ? mechSymBtn(s, mechOf(s) || id) : '').join('')}</div>` : ''}
+    ${usedBy.length && !planned ? `<h3>Used by<span class="count">${usedBy.length}</span></h3><div class="chips">${usedBy.map(o => mechChip(o.id)).join('')}</div>` : ''}`;
+}
+/** Above a symbol opened from a mechanism: mechanism › file › symbol. */
+function symbolCrumb(n, mech) {
+  if (!mech || !mechData().els.has(mech)) return '';
+  const file = n.kind === 'file' ? `<b>${esc(baseOf(n.file))}</b>` : `<button class="linkbtn" data-sym="${esc(n.file)}" data-side="1" data-from="${esc(mech)}">${esc(baseOf(n.file))}</button>`;
+  return lensCrumb(`<button class="linkbtn" data-mech="${esc(mech)}">${esc(mech)}</button>`, file, ...(n.kind === 'file' ? [] : [`<b>${esc(short(n.id))}</b>`]));
+}
+
 /* ---------- Tests ---------- */
 // A test case is shown by its description: the describe blocks around it, its title and its
 // assertions in words. Never its code. A changed one shows as a diff of that description.
@@ -2044,7 +2406,7 @@ function tree(id, dir, depth, seen) {
     return `<li><button data-sym="${esc(x)}">${esc(symLabel(x))}${n.route ? ' ' + routeChip(n.route) : ''}${changeOf(n) ? ` <span class="badge b-${changeOf(n).status}">${statusWord(changeOf(n).status)}</span>` : ''}${n.test ? ' <span class="badge b-test">test</span>' : ''}</button>${tree(x, dir, depth - 1, seen)}</li>`;
   }).join('')}${items.length > 30 ? `<li class="note">…and ${items.length - 30} more</li>` : ''}</ul>`;
 }
-function renderSymbol(id, focus = null) {
+function renderSymbol(id, focus = null, mech = null) {
   const n = byId.get(id);
   if (!n) return;
   const C = D.checks;
@@ -2060,8 +2422,10 @@ function renderSymbol(id, focus = null) {
   const fcNew = fc && C.newFileCycles.some(c => c.join('|') === fc.join('|'));
   out.innerHTML = `
     ${panelTop(file?.change ? viewedSwitch(file.path) : '')}
+    ${symbolCrumb(n, mech)}
     <h2>${esc(n.kind === 'file' ? baseOf(n.file) : short(id))}</h2>
     <p class="path">${esc(n.file)}:${n.range[0]}–${n.range[1]} · ${esc(kindWord(n))} · <button class="linkbtn" data-mod="${esc(n.module)}">${esc(modName(n.module))}</button>${watch && n.kind !== 'file' && canWhole(fileByPath.get(n.file)) && n.change?.status !== 'removed' ? ` · <button class="linkbtn" data-infile="${esc(n.id)}">Show in file</button>` : ''}</p>
+    ${lensLine(n)}
     <div class="chips" style="margin-bottom:10px">${changeOf(n) ? `<span class="badge b-${changeOf(n).status}">${statusWord(changeOf(n).status)} in this PR</span>` : '<span class="badge">unchanged</span>'}${n.route ? routeChip(n.route) : ''}${n.test ? '<span class="badge b-test">test</span>' : ''}${n.decorators ? n.decorators.map(d => `<span class="badge">@${esc(d)}</span>`).join('') : ''}</div>
     ${n.signature || ch?.previousSignature ? `<div class="sig">${ch?.signatureChanged ? `<span class="l">Before</span><span class="b">${esc(ch.previousSignature)}</span><span class="l">After</span><span class="a">${esc(n.signature)}</span>` : `<span class="l">Signature</span><span>${esc(n.signature)}</span>`}</div>` : ''}
     ${broken.length ? `<h3>Broken references<span class="count warn">${broken.length}</span></h3><div class="refs">${broken.map(d => d.from === id ? symBtn(d.to, ' · removed by this PR') : symBtn(d.from, ' · still calls this')).join('')}</div>` : ''}
@@ -2076,7 +2440,7 @@ function renderSymbol(id, focus = null) {
     <h3>Called from<span class="count">${n.references.length}</span></h3>
     ${n.references.length ? `<p class="note">Callers, and their callers, up to 3 steps.</p>${tree(id, 'up', 3, new Set([id]))}` : '<p class="note">Nothing references this.</p>'}
     <h3>Uses<span class="count">${n.uses.length}</span></h3>
-    ${n.uses.length ? `<div class="refs">${n.uses.map(u => byId.has(u) ? symBtn(u, typeOnly.has(u) ? ' · type only' : '') : '').join('')}</div>` : '<p class="note">No references to other project code.</p>'}
+    ${n.uses.length ? `<div class="refs">${n.uses.map(u => byId.has(u) ? symBtn(u, (typeOnly.has(u) ? ' · type only' : '') + crossNote(id, u)) : '').join('')}</div>` : '<p class="note">No references to other project code.</p>'}
     ${children.length ? `<h3>Members<span class="count">${children.length}</span></h3><div class="refs">${children.map(c => symBtn(c.id, c.change ? ' · ' + statusWord(c.change.status) : '')).join('')}</div>` : ''}`;
 }
 
@@ -2090,7 +2454,9 @@ function renderView(v, el) {
     else if (v.type === 'changes') renderChanges();
     else if (v.type === 'module') renderModule(v.id);
     else if (v.type === 'folder') renderFolder(v.id);
-    else renderSymbol(v.id, v.focus);
+    else if (v.type === 'mechanisms') renderMechanisms();
+    else if (v.type === 'mechanism') renderMechanism(v.id);
+    else renderSymbol(v.id, v.focus, v.mech);
     if (watch) fillSources(el);
     hideGutters(el);
   } finally { out = $('#pin'); }
@@ -2117,10 +2483,16 @@ function go(next, push = true) {
   $('#panel').scrollTop = 0;
   // A row opened its file at one section: bring that section into view.
   if (view.focus) $('#pin .sym.focus')?.scrollIntoView({ block: 'start' });
-  $('#sheetBtn').setAttribute('aria-label', `Open the details: ${view.type === 'summary' ? 'summary' : view.type === 'changes' ? 'changes' : view.type === 'module' ? modName(view.id) : view.type === 'folder' ? folderName(view.id) : symLabel(view.id)}`);
+  $('#sheetBtn').setAttribute('aria-label', `Open the details: ${view.type === 'summary' ? 'summary' : view.type === 'changes' ? 'changes' : view.type === 'module' ? modName(view.id) : view.type === 'folder' ? folderName(view.id) : view.type === 'mechanisms' ? 'mechanisms' : view.type === 'mechanism' ? view.id : symLabel(view.id)}`);
   // A tap on the empty map deselects without opening the details again, and opening a folder only
   // moves the map: its details update behind the closed sheet.
   if (view.type !== 'summary' && view.type !== 'folder' && !view.fromCanvas && isMobile()) openSheet();
+  // The lens brings the mechanism into view, or fits the whole model.
+  if (lensOn) {
+    const k = lensSel();
+    if (k && boxPos.has(k)) focusBox(k); else if (!view.fromCanvas) fitCam();
+    return;
+  }
   // Bring the selected box into view: a selected module or file, else the file or module of a symbol.
   // Opening a folder fits its own boxes (not the other folders and modules around them).
   const layers = !!layerModule();
@@ -2254,11 +2626,15 @@ $('#searchBtn').addEventListener('click', () => { $('.top').classList.add('searc
 $('#searchClose').addEventListener('click', closeSearch);
 const back = () => go(history.pop() || { type: 'summary' }, false);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-mod],[data-sym],[data-action],[data-folder]');
+  const b = e.target.closest('[data-mod],[data-sym],[data-action],[data-folder],[data-mech]');
   if (!b || b.disabled) return;
   if (b.closest('#results')) closeSearch();
-  const v = b.dataset.folder !== undefined ? { type: 'folder', id: b.dataset.folder, folder: b.dataset.folder } : b.dataset.sym ? { type: 'symbol', id: b.dataset.sym } : b.dataset.mod ? { type: 'module', id: b.dataset.mod } : null;
-  if (v && sideClick(e) && !isMobile()) { e.preventDefault(); openSide(v); return; }
+  const v = b.dataset.folder !== undefined ? { type: 'folder', id: b.dataset.folder, folder: b.dataset.folder } : b.dataset.sym ? { type: 'symbol', id: b.dataset.sym, ...(b.dataset.from ? { mech: b.dataset.from } : {}) } : b.dataset.mod ? { type: 'module', id: b.dataset.mod } : b.dataset.mech ? { type: 'mechanism', id: b.dataset.mech } : null;
+  // A mechanism's symbols open next to it: in the second sidebar, or in this one on phones.
+  if (v && (sideClick(e) || b.dataset.side) && !isMobile()) { e.preventDefault(); openSide(v); return; }
+  if (v?.type === 'mechanism' || b.dataset.action === 'lens-home') { setLens(true); go(v || { type: 'mechanisms' }); return; }
+  if (b.dataset.side) { go(v); return; }
+  if (b.dataset.action === 'mech-untracked') { untrackedOpen = true; renderGraph(); return; }
   if (b.dataset.action === 'back') back();
   else if (b.dataset.action === 'close-side') closeSide();
   else if (b.dataset.action === 'show-all') { showAll = $('#showAll').checked = true; renderGraph(); }
@@ -2273,6 +2649,7 @@ document.addEventListener('click', e => {
 $('#canvas').addEventListener('click', e => {
   if (e.target.closest('.node')) return;
   if (isMobile()) closeSheet();
+  if (lensOn) { if (view.type !== 'mechanisms') go({ type: 'mechanisms', fromCanvas: true }); return; }
   if (folder === projectRoot) { if (view.type !== 'summary') go({ type: 'summary', fromCanvas: true }); }
   else if (view.type !== 'folder' || view.id !== folder) go({ type: 'folder', id: folder, folder, fromCanvas: true });
 });
@@ -2298,6 +2675,24 @@ $('#canvas').addEventListener('mouseover', e => {
 $('#canvas').addEventListener('mouseleave', () => hoverLinks(null));
 $('#canvas').addEventListener('focusin', e => hoverLinks(e.target.closest('.node')?.dataset.k ?? null));
 $('#showLayers').addEventListener('change', e => { showLayers = e.target.checked; go(view, false); });
+/** Turn the mechanisms lens on or off; the map shows the model instead of the folders. */
+function setLens(on) {
+  if (lensOn === on) return;
+  lensOn = $('#showLens').checked = on;
+  $('.stagebar').classList.toggle('lens', on);
+  cam.key = '';
+}
+$('#showLens').addEventListener('change', e => {
+  setLens(e.target.checked);
+  if (lensOn) go(view.type === 'symbol' ? view : { type: 'mechanisms', fromCanvas: isMobile() }, view.type !== 'symbol');
+  else go(view.type === 'mechanism' || view.type === 'mechanisms' ? { type: 'summary' } : view, false);
+});
+$('#showDesign').addEventListener('change', e => {
+  showDesign = e.target.checked;
+  renderGraph();
+  renderView(view, $('#pin'));
+  if (side) renderView(side, $('#pin2'));
+});
 $('#showTests').addEventListener('change', e => { showTests = e.target.checked; build(); go(view, false); if (side) renderView(side, $('#pin2')); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || document.activeElement === $('#q') || e.target.closest?.('textarea')) return;
@@ -2527,6 +2922,7 @@ const failed = err => { $('#pin').innerHTML = `<p class="empty">Could not load i
 function keptView(v) {
   if (!v || !D.files.some(f => under(f.path, v.folder))) return { type: 'summary' };
   if (v.type === 'module' && !M.nodes.has(v.id)) return { type: 'summary' };
+  if (v.type === 'mechanism' && !mechData().els.has(v.id)) return { type: 'mechanisms' };
   if (v.type === 'symbol' && !byId.has(v.id)) return { type: 'folder', id: v.folder, folder: v.folder };
   return { ...v, fromCanvas: true };
 }

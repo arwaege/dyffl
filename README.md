@@ -336,6 +336,17 @@ dyffle reads `dyffle.design.json` at the root, or the file given with `--design 
 
 `--json` prints `{ "errors", "warnings", "problems": [{ "severity", "type", "id", "message", "nodes"? }] }`.
 
+### In the viewer: the Mechanisms lens
+
+Turn on **Mechanisms** in the map options to review a change at the level of the model instead of files. The map shows one box per mechanic and entity (entities have rounder, shaded boxes) with its responsibility, files, symbols and tests, in columns by dependency depth: what depends on others on the left. Links are drawn solid when a dependency is declared in `@dependsOn` and used by the code, amber when the code uses an element it does not declare, dotted when a declared one is never used, and dashed blue when only the design has it.
+
+- **Design overlay** (shown when the index has a design; on by default): planned elements are dashed boxes with "no code yet", `differs` gets a badge, untracked elements are dimmed, and four or more untracked ones fold into one box until you open it. Turn it off to see only what the code says.
+- **Drill-down**: click a box for its panel: responsibility, hides, interface, holds, invariants, its dependencies (each marked declared and used, undeclared, unused or design only), the design's rules and open questions that name it, a **design vs code** block per differing field, its symbols grouped by file with their test badges, its inferred implementations and who uses it. Click a symbol to open its source or diff in the second sidebar (on phones: in the bottom sheet), under a breadcrumb *Mechanisms › mechanism › file › symbol*. A planned element's panel shows its design fields and the code that would depend on it.
+- **Lens line**: every symbol's panel, from the file map too, has one line with the mechanism it belongs to and its status, and the other mechanisms its code calls into, flagged "not in dependsOn" when undeclared. Click it to open that mechanism in the lens. The symbol's **Uses** list marks each call that crosses into another mechanism.
+- **In a PR** (`modelDiff`): boxes show `+added ~modified −removed` symbols and their status (added, changed, removed), and the panel lists the changed fields with their before and after values, the changed symbols and the ones that moved between elements.
+
+Without tags the lens explains how to add them; without a design the overview says how to pass one.
+
 ### In CI: a PR map in every PR description (GitHub Actions)
 
 Add dyffle as a dev dependency (`npm install --save-dev dyffle`), then add `.github/workflows/dyffle.yml`. On every push to a PR it indexes the target branch at the merge base, overlays the PR, keeps a dyffle section in the PR description up to date, and attaches the interactive page to the run:
