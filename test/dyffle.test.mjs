@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildBaseIndex, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
+import { buildBaseIndex, buildModel, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/nest-app/', import.meta.url));
 const vueFixture = fileURLToPath(new URL('./fixtures/vue-app/', import.meta.url));
@@ -914,6 +914,137 @@ describe('Vue fixture: single-file components and vue-router routes', () => {
         ['/orders/:id', ['src/composables/useOrders.ts#formatTotal', 'src/components/OrderRow.vue', 'src/views/OrderDetail.vue', 'src/router/index.ts#/orders/:id']],
       ],
     );
+  });
+});
+
+describe('model', () => {
+  let dir, base, merged, vueBase;
+  const node = (index, id) => index.nodes.find((n) => n.id === id);
+  const el = (model, id) => [...model.mechanisms, ...model.entities].find((e) => e.id === id);
+  const svc = 'src/reports/reports.service.ts#ReportsService';
+
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), 'dyffle-'));
+    cpSync(join(fixture, 'base'), dir, { recursive: true });
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-qm', 'base');
+    base = buildBaseIndex({ root: dir });
+    git(dir, 'checkout', '-qb', 'feature');
+    cpSync(join(fixture, 'pr'), dir, { recursive: true });
+    git(dir, 'rm', '-q', 'src/orders/orders.repository.ts');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-qm', 'pr');
+    merged = merge(base, buildOverlay({ root: dir, baseRef: 'main' }));
+    const vueDir = mkdtempSync(join(tmpdir(), 'dyffle-'));
+    cpSync(join(vueFixture, 'base'), vueDir, { recursive: true });
+    vueBase = buildBaseIndex({ root: vueDir });
+    rmSync(vueDir, { recursive: true, force: true });
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('reads @mechanic and @entity tags with their fields onto the nodes', () => {
+    assert.deepEqual(node(base, svc).model, {
+      kind: 'mechanic',
+      id: 'reporting',
+      responsibility: 'Turn user data into reports.',
+      hides: 'Which users service calls a report needs.',
+      interface: 'a user id in, a summary out',
+      dependsOn: ['user', 'report-labels', 'user-directory'],
+      rejected: 'Each controller querying users itself, which spreads the legacy queries.',
+    });
+    assert.deepEqual(node(base, 'src/users/user.entity.ts#User').model, {
+      kind: 'entity',
+      id: 'user',
+      holds: 'An account: id, email and password hash.',
+      invariants: ['email is unique', 'passwordHash never leaves the server'],
+    });
+    assert.deepEqual(node(base, `${svc}.exportUsers`).model, { kind: 'mechanic', id: 'reporting', extraIds: ['legacy-export'] });
+    assert.equal(node(base, `${svc}.userSummary`).model, undefined);
+    // A block above a declaration is that declaration's, not the file's.
+    assert.equal(node(base, 'src/users/user.entity.ts').model, undefined);
+  });
+
+  it("tags a file from its leading JSDoc block, in .vue <script setup> too", () => {
+    assert.deepEqual(node(base, 'src/reports/report-labels.ts').model, { kind: 'mechanic', id: 'report-labels', responsibility: 'Own the titles reports are shown with.' });
+    assert.deepEqual(node(vueBase, 'src/components/OrderRow.vue').model, {
+      kind: 'mechanic',
+      id: 'order-row',
+      responsibility: 'Show one order as a row of a list.',
+      dependsOn: ['order-format'],
+    });
+  });
+
+  it('leaves JSDoc out of the hashes', () => {
+    const plain = mkdtempSync(join(tmpdir(), 'dyffle-'));
+    try {
+      cpSync(join(fixture, 'base'), plain, { recursive: true });
+      for (const f of ['src/reports/reports.service.ts', 'src/reports/report-labels.ts', 'src/users/user.entity.ts'])
+        writeFileSync(join(plain, f), readFileSync(join(plain, f), 'utf8').replace(/^\s*\/\*\*[\s\S]*?\*\/\n/gm, '\n'));
+      const untagged = buildBaseIndex({ root: plain });
+      // A class's hash still covers the doc comments of its members, as it covers any comment in its body.
+      for (const id of [`${svc}.exportUsers`, 'src/reports/report-labels.ts', 'src/users/user.entity.ts#User']) {
+        assert.equal(node(untagged, id).model, undefined);
+        assert.equal(node(untagged, id).hash, node(base, id).hash, id);
+      }
+    } finally {
+      rmSync(plain, { recursive: true, force: true });
+    }
+  });
+
+  it('builds mechanisms and entities with their home, symbols and implementations', () => {
+    const m = base.model;
+    assert.deepEqual(m.mechanisms.map((e) => e.id), ['report-api', 'report-labels', 'reporting']);
+    assert.deepEqual(m.entities.map((e) => e.id), ['user']);
+    const reporting = el(m, 'reporting');
+    assert.equal(reporting.home, svc);
+    assert.equal(reporting.responsibility, 'Turn user data into reports.');
+    // The class tag covers its members.
+    assert.deepEqual(reporting.symbols, [svc, `${svc}.constructor`, `${svc}.exportUsers`, `${svc}.userSummary`]);
+    assert.deepEqual(reporting.files, ['src/reports/reports.service.ts']);
+    assert.ok(reporting.implementations.includes('src/reports/reports.controller.ts#ReportsController.user'));
+    assert.deepEqual(el(m, 'report-api').uses, ['reporting']);
+    // The file tag covers the file's symbols.
+    assert.deepEqual(el(m, 'report-labels').symbols, ['src/reports/report-labels.ts', 'src/reports/report-labels.ts#reportTitle']);
+    // A second home with fields loses to the first in path order.
+    const user = el(m, 'user');
+    assert.equal(user.home, 'src/users/user.entity.ts#User');
+    assert.equal(user.holds, 'An account: id, email and password hash.');
+    assert.deepEqual(el(vueBase.model, 'order-row').implementations, ['src/views/OrderDetail.vue', 'src/views/OrdersView.vue']);
+  });
+
+  it('warns about unknown ids, conflicts, several ids and unknown dependencies', () => {
+    assert.deepEqual(
+      base.model.warnings.map((w) => [w.type, w.id, w.nodes]),
+      [
+        ['several-ids', 'reporting', [`${svc}.exportUsers`]],
+        ['conflict', 'user', ['src/users/user.entity.ts#User', 'src/users/users.resolver.ts#UsersResolver.findOne']],
+        ['unknown-id', 'report-api', ['src/reports/reports.controller.ts#ReportsController']],
+        ['unknown-dependency', 'reporting', [svc]],
+      ],
+    );
+    assert.match(base.model.warnings.at(-1).message, /"user-directory"/);
+  });
+
+  it('carries the model through merge and rebase, and buildModel gives the same', () => {
+    assert.deepEqual(merged.model, base.model);
+    assert.deepEqual(buildModel(merged), merged.model);
+    assert.deepEqual(rebase(merged).model, base.model);
+  });
+
+  it('dyffle model prints the model, and --no-symbols leaves out the code', () => {
+    const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+    const file = join(dir, 'merged.json');
+    writeFileSync(file, JSON.stringify(merged));
+    const out = JSON.parse(execFileSync(process.execPath, [cli, 'model', file], { encoding: 'utf8' }));
+    assert.deepEqual(out, merged.model);
+    const bare = JSON.parse(execFileSync(process.execPath, [cli, 'model', file, '--no-symbols'], { encoding: 'utf8' }));
+    assert.deepEqual(bare, modelWithoutSymbols(merged.model));
+    const reporting = el(bare, 'reporting');
+    for (const k of ['home', 'symbols', 'files', 'implementations']) assert.equal(reporting[k], undefined, k);
+    assert.equal(reporting.responsibility, 'Turn user data into reports.');
+    assert.ok(bare.warnings.every((w) => w.nodes === undefined));
+    assert.ok(!JSON.stringify(bare).includes('src/'));
   });
 });
 

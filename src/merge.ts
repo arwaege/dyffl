@@ -1,4 +1,5 @@
 import { finalize } from './finalize.js';
+import { buildModel } from './model.js';
 import { reach, reachGraph, testedBy } from './reach.js';
 import type { AffectedRoute, Checks, DanglingReference, Index, ModuleEdge, SignatureChange, SymbolNode, TestReach } from './schema.js';
 
@@ -72,6 +73,7 @@ export function merge(base: Index, overlay: Index, opts: MergeOptions = {}): Ind
   for (const m of merged.modules)
     for (const im of m.imports) if (im.classId) im.classId = remap(im.classId);
   finalize(merged);
+  merged.model = buildModel(merged);
   const tested = testedBy(merged, { depth: opts.depth ?? 8 });
   for (const n of merged.nodes) {
     const t = tested.get(n.id);
@@ -88,7 +90,7 @@ export function merge(base: Index, overlay: Index, opts: MergeOptions = {}): Ind
  */
 export function rebase(merged: Index, commit?: string): Index {
   if (merged.kind !== 'merged') throw new Error(`Expected a merged index, got "${merged.kind}"`);
-  const { pr: _pr, checks: _checks, ...rest } = clone(merged);
+  const { pr: _pr, checks: _checks, model: _model, ...rest } = clone(merged);
   const index: Index = {
     ...rest,
     kind: 'base',
@@ -98,7 +100,9 @@ export function rebase(merged: Index, commit?: string): Index {
     modules: rest.modules.filter((m) => m.change?.status !== 'removed').map(({ change: _c, ...m }) => m),
   };
   if (commit) index.commit = commit;
-  return finalize(index);
+  finalize(index);
+  index.model = buildModel(index);
+  return index;
 }
 
 /** Module dependency edges: @Module imports and plain file imports that cross modules. */

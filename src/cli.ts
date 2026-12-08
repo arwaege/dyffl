@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { buildBaseIndex, buildOverlay } from './indexer.js';
 import { LiveSession } from './live.js';
 import { merge } from './merge.js';
+import { buildModel, modelWithoutSymbols } from './model.js';
 import { query, queryMarkdown, type QueryResult } from './query.js';
 import { embedSection, markdownReport } from './report.js';
 import { reviewsMarkdown } from './reviews.js';
@@ -24,6 +25,7 @@ Usage
   dyffle watch   --base-ref <ref> [project options] [--port 4173] [--host 127.0.0.1]
   dyffle comments [--root <dir>]
   dyffle query   [target] [--index <merged.json>] [--json] [--depth N] [--root <dir>]
+  dyffle model   [index.json] [--no-symbols] [project options]
 
 Commands
   index     Index the whole codebase (run on main): modules, files, classes,
@@ -58,6 +60,11 @@ Commands
             Class.method, Class or function name, or a file path relative to
             --root. No target summarizes the branch. Reads --index, or else
             <root>/.dyffle/live.json, which dyffle watch keeps up to date.
+  model     The structural model tagged in the code's JSDoc (@mechanic and
+            @entity with their fields) as JSON: mechanisms and entities with
+            their symbols, files, implementations and the ids they use, plus
+            warnings. Reads a base or merged index, or indexes --root when
+            none is given. --no-symbols leaves out every link to code.
 
 Project options
   --root <dir>        Directory node ids are relative to (default: cwd)
@@ -95,6 +102,7 @@ async function main(argv: string[]): Promise<void> {
       depth: { type: 'string' },
       index: { type: 'string' },
       json: { type: 'boolean' },
+      'no-symbols': { type: 'boolean' },
       limit: { type: 'string' },
       report: { type: 'string' },
       map: { type: 'boolean' },
@@ -196,6 +204,12 @@ async function main(argv: string[]): Promise<void> {
       if (depth !== undefined && !(Number.isInteger(depth) && depth >= 0)) throw new UsageError('--depth takes a whole number.');
       const result = runQuery(v, args[0], depth, log);
       write(v.json ? json(result) : queryMarkdown(result));
+      break;
+    }
+    case 'model': {
+      const index = args[0] ? readIndex(args[0], 'index path') : buildBaseIndex(project);
+      const model = index.model ?? buildModel(index);
+      write(json(v['no-symbols'] ? modelWithoutSymbols(model) : model));
       break;
     }
     case 'report': {

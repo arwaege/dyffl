@@ -7,6 +7,10 @@ export class UsersResolver {
     return [];
   }
 
+  /**
+   * @entity user
+   * @holds A user as GraphQL returns it.
+   */
   @Query('user')
   findOne(@Args('id') id: number) {
     return String(id);

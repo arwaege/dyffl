@@ -105,6 +105,36 @@ export interface Injection {
   optional?: boolean;
 }
 
+/** Whether a model tag names a mechanic (a piece of logic with one owner) or an entity (data the feature depends on). */
+export type ModelKind = 'mechanic' | 'entity';
+
+/** The fields of a mechanic or entity, as in the structural model. Mechanics use the first five, entities `holds`, `invariants` and `dependsOn`. */
+export interface ModelFields {
+  /** What it does, in one sentence (`@responsibility`). */
+  responsibility?: string;
+  /** The knowledge its consumers never need (`@hides`). */
+  hides?: string;
+  /** Inputs to outputs, in plain terms (`@interface`). */
+  interface?: string;
+  /** Ids of the mechanics and entities it depends on (`@dependsOn a, b`). */
+  dependsOn?: string[];
+  /** The naive approach and why it is worse (`@rejected`). */
+  rejected?: string;
+  /** What an entity holds (`@holds`). */
+  holds?: string;
+  /** Rules that must always be true of an entity, one per `@invariant` tag. */
+  invariants?: string[];
+}
+
+/** The structural-model tags in a declaration's JSDoc: `@mechanic <id>` or `@entity <id>`, and the fields when this is the home declaration. */
+export interface ModelTag extends ModelFields {
+  kind: ModelKind;
+  /** Kebab-case slug, unique per repo (`unit-conversion`). */
+  id: string;
+  /** Ids of further `@mechanic`/`@entity` tags on the same declaration. A symbol belongs to one, so these are ignored and reported. */
+  extraIds?: string[];
+}
+
 export interface SymbolNode {
   id: string;
   kind: NodeKind;
@@ -136,6 +166,8 @@ export interface SymbolNode {
   testCase?: TestCase;
   /** Test cases that reach this node, nearest first. Only in a merged index, and only on nodes outside test files. */
   testedBy?: TestedBy[];
+  /** The mechanic or entity the declaration is tagged with in its JSDoc (for a file node: in the file's leading JSDoc block). Members and a file's symbols without a tag of their own belong to their class's or file's. */
+  model?: ModelTag;
   change?: Change;
 }
 
@@ -308,4 +340,45 @@ export interface Index {
   nodes: SymbolNode[];
   pr?: PrInfo;
   checks?: Checks;
+  /** The structural model derived from the `model` tags on the nodes. In base and merged indexes, not in an overlay. */
+  model?: Model;
+}
+
+/** A mechanic or entity of the model with the code that belongs to it. */
+export interface ModelElement extends ModelFields {
+  kind: ModelKind;
+  id: string;
+  /** Node id of the home declaration: the first tagged one, in path order, that carries fields. */
+  home?: string;
+  /** Ids of the nodes that belong to it: tagged ones, and members and file symbols they cover. Like files and implementations, left out by `dyffle model --no-symbols`. */
+  symbols?: string[];
+  /** Files of those nodes. */
+  files?: string[];
+  /** Implementations: nodes outside test files and outside this element that refer to its nodes. */
+  implementations?: string[];
+  /** Ids of the other mechanics and entities its nodes refer to, to compare with `dependsOn`. */
+  uses: string[];
+}
+
+export interface ModelWarning {
+  /**
+   * unknown-id: a tagged id with fields nowhere. conflict: a second declaration with fields, or the
+   * same id as both mechanic and entity. several-ids: more than one id on one declaration.
+   * unknown-dependency: a `dependsOn` id that is in the model nowhere.
+   */
+  type: 'unknown-id' | 'conflict' | 'several-ids' | 'unknown-dependency';
+  id: string;
+  /** The nodes involved, the winning one first. Left out by `dyffle model --no-symbols`. */
+  nodes?: string[];
+  message: string;
+}
+
+/** The structural model of a codebase, as `dyffle model` prints it. */
+export interface Model {
+  modelVersion: 1;
+  /** Where it comes from: the tags in the code. */
+  source: 'code';
+  mechanisms: ModelElement[];
+  entities: ModelElement[];
+  warnings: ModelWarning[];
 }

@@ -3,6 +3,7 @@ import { Analyzer, type FileAnalysis, type ProjectOptions } from './analyzer.js'
 import { deletedText, filterHunks, hunksWithin, parseUnifiedDiff, reverseApply, sliceHunks, type DiffFile } from './diff.js';
 import { finalize, moduleAssigner } from './finalize.js';
 import { diffAgainst, headCommit, mergeBase, showFile } from './git.js';
+import { buildModel } from './model.js';
 import { SCHEMA_VERSION, type FileInfo, type Index, type IndexKind, type PrInfo, type SymbolNode, type TestCase } from './schema.js';
 import { collectFile, compactSignature } from './symbols.js';
 import { isVueFile, parseSource, vueBlockLines } from './vue.js';
@@ -45,7 +46,9 @@ export function buildBaseIndex(opts: ProjectOptions & { log?: Logger } = {}): In
     addAnalysis(index, a.analyzeFile(p));
     if (opts.log && (i + 1) % 200 === 0) opts.log(`  ${i + 1}/${paths.length}`);
   });
-  return finalize(index);
+  finalize(index);
+  index.model = buildModel(index);
+  return index;
 }
 
 export interface OverlayOptions extends ProjectOptions {

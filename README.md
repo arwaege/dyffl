@@ -223,6 +223,63 @@ method, lines 12-18: `async (id: number, withOrders = false)`
 **None:** tests, broken references.
 ~~~
 
+### The model in the code: `dyffle model`
+
+Mechanisms and entities of a structural model (entities, mechanics and the implementations that use them) can be written as JSDoc tags on the code that implements them. dyffle reads them into the index and derives the model from them:
+
+```ts
+/**
+ * @mechanic reporting
+ * @responsibility Turn user data into reports.
+ * @hides Which users service calls a report needs.
+ * @interface a user id in, a summary out
+ * @dependsOn user, report-labels
+ * @rejected Each controller querying users itself, which spreads the legacy queries.
+ */
+export class ReportsService { ... }
+
+/** @entity user
+ * @holds An account: id, email and password hash.
+ * @invariant email is unique
+ * @invariant passwordHash never leaves the server
+ */
+export class User { ... }
+```
+
+- `@mechanic <id>` or `@entity <id>` says which mechanism or entity a declaration belongs to. The id is the first word of the tag, as a kebab-case slug (`UnitConversion` and `unit-conversion` are the same id). It is the link key and is unique in the repository.
+- One declaration per id carries the fields, its *home*: `@responsibility`, `@hides`, `@interface`, `@dependsOn` (ids, separated by commas) and `@rejected` for a mechanic, `@holds`, `@invariant` (one tag each) and `@dependsOn` for an entity. Other declarations of the same mechanism carry only `/** @mechanic <id> */`.
+- A tag on a class covers its members, and a tag on the file covers its symbols, unless they have a tag of their own. A file is tagged by the first JSDoc block of the file when it is above the imports or other top-level code (in a `.vue` file: the first block in `<script setup>` above its imports). A single block right above a declaration is that declaration's.
+- A declaration belongs to one mechanism or entity: further ids on it are ignored and reported.
+- JSDoc is not part of a node's `hash`, so changing only the tags does not mark the code changed.
+
+`dyffle model` prints the model as JSON. It reads a base or merged index, or indexes `--root` when none is given:
+
+```sh
+dyffle model                       # index the project in the current directory and print its model
+dyffle model merged.json --pretty  # the model of the code after a PR
+dyffle model --no-symbols          # without any links to code: for planning that should not look at the code
+```
+
+```jsonc
+{
+  "modelVersion": 1,
+  "source": "code",
+  "mechanisms": [{
+    "kind": "mechanic", "id": "reporting",
+    "responsibility": "Turn user data into reports.", "hides": "...", "interface": "...", "dependsOn": ["user", "report-labels"], "rejected": "...",
+    "home": "src/reports/reports.service.ts#ReportsService",   // the declaration with the fields
+    "symbols": ["src/reports/reports.service.ts#ReportsService", "src/reports/reports.service.ts#ReportsService.userSummary", ...],
+    "files": ["src/reports/reports.service.ts"],
+    "implementations": ["src/reports/reports.controller.ts#ReportsController.user", ...], // code outside it (not tests) that refers to it
+    "uses": ["report-labels"]                                   // ids its code refers to, to compare with dependsOn
+  }],
+  "entities": [{ "kind": "entity", "id": "user", "holds": "...", "invariants": ["email is unique", "..."], ... }],
+  "warnings": [{ "type": "unknown-id", "id": "report-api", "nodes": ["src/reports/reports.controller.ts#ReportsController"], "message": "..." }]
+}
+```
+
+Warnings: `unknown-id` (an id that no declaration gives fields, usually a typo), `conflict` (a second declaration with fields, where the first in path order wins, or one id as both mechanic and entity), `several-ids` (more than one id on one declaration) and `unknown-dependency` (a `@dependsOn` id that is tagged nowhere). `--no-symbols` leaves out `home`, `symbols`, `files`, `implementations` and the warnings' `nodes`.
+
 ### In CI: a PR map in every PR description (GitHub Actions)
 
 Add dyffle as a dev dependency (`npm install --save-dev dyffle`), then add `.github/workflows/dyffle.yml`. On every push to a PR it indexes the target branch at the merge base, overlays the PR, keeps a dyffle section in the PR description up to date, and attaches the interactive page to the run:
@@ -321,6 +378,8 @@ The target is a node id, a `Class.method`, `Class` or function name, a bare memb
 
 `queryMarkdown(result)` turns any of these results into the short Markdown of `dyffle query`.
 
+`buildModel(index)` derives the [model](#the-model-in-the-code-dyffle-model) from the tags on an index's nodes (removed nodes left out), and `modelWithoutSymbols(model)` strips its links to code. Base and merged indexes already carry it as `index.model`.
+
 `LiveSession` is what `dyffle watch` runs, and can run in your own process too. Sessions on worktrees of one repository can share their base indexes, so a commit is indexed once and not once per worktree. Give them the same `baseCacheDir`:
 
 ```ts
@@ -368,6 +427,7 @@ The base index, the overlay and the merged result share one format (`schemaVersi
 - **`testedBy`** (merged only): on each node outside test files, the test cases that reach it through references, nearest first: `[{ "test": "src/users/users.service.spec.ts#UsersService > finds a user", "steps": 1 }]`. `steps` is 1 when the test refers to the node itself. Each entry of `checks.tests` has the same as `testCases`. `testedBy(index)` and `reach(index, id).testCases` compute it.
 - **Modules**: a file belongs to the nearest directory containing a `*.module.ts`. Folders under the AppModule directory without a module of their own (such as `src/common`) become implicit groups with `declared: false`.
 - **NestJS metadata**: `@Module` imports (including `forRoot`/`register` calls and `forwardRef`), custom providers (`provide`/`useClass`/`useFactory`/`useExisting`/`useValue`), constructor injection (`@Inject` tokens, `@InjectRepository`, `@Optional`), `@Controller` prefixes, route decorators and `app.setGlobalPrefix`. String and constant tokens are resolved to the class that provides them.
+- **`model`** (on a node): the `@mechanic`/`@entity` tag in its JSDoc, `{ "kind": "mechanic", "id": "reporting", "responsibility": "...", "dependsOn": [...] }`, with the fields only on the home declaration and `extraIds` when it names more than one id. A file node has the tag of the file's leading block. **`model`** (on a base or merged index): the model `dyffle model` prints. See [the model in the code](#the-model-in-the-code-dyffle-model).
 - `change` only appears in the overlay and the merged result. A modified node's `hunks` hold only the diff lines inside that node.
 
 ## Limitations

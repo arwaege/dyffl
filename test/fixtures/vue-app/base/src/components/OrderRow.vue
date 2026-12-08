@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * @mechanic order-row
+ * @responsibility Show one order as a row of a list.
+ * @dependsOn order-format
+ */
 import { formatTotal, type Order } from '@/composables/useOrders';
 
 defineProps<{ order: Order }>();

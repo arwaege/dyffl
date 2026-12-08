@@ -1,7 +1,7 @@
 import { ts } from 'ts-morph';
 import { decoratorName, decoratorsOf, hash, nameOf } from './ast.js';
 import { nestRoutes } from './nest.js';
-import type { NodeKind, SymbolNode } from './schema.js';
+import type { ModelFields, ModelTag, NodeKind, SymbolNode } from './schema.js';
 import { collectTests } from './tests.js';
 import { collectVueRoutes } from './vue.js';
 
@@ -72,6 +72,66 @@ function testId(path: string, suites: string[], title: string, taken: Set<string
   return id;
 }
 
+/** Kebab-case slug of a model id: the first word of the tag text, so `@mechanic UnitConversion` and `@mechanic unit-conversion` give the same id. */
+export function modelSlug(text: string): string {
+  const word = text.trim().split(/\s+/)[0] ?? '';
+  return word
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const TEXT_FIELDS = new Set(['responsibility', 'hides', 'interface', 'rejected', 'holds']);
+
+/** The structural-model tag in a set of JSDoc tags: the first `@mechanic`/`@entity` id, with the field tags next to it. */
+function modelTagOf(tags: readonly ts.JSDocTag[]): ModelTag | undefined {
+  let tag: ModelTag | undefined;
+  const fields: ModelFields & Record<string, unknown> = {};
+  for (const t of tags) {
+    const name = t.tagName.text;
+    const text = (ts.getTextOfJSDocComment(t.comment) ?? '').replace(/\s+/g, ' ').trim();
+    if (name === 'mechanic' || name === 'entity') {
+      const id = modelSlug(text);
+      if (!id) continue;
+      if (!tag) tag = { kind: name, id };
+      else if (id !== tag.id && !tag.extraIds?.includes(id)) (tag.extraIds ??= []).push(id);
+    } else if (name === 'dependsOn') {
+      fields.dependsOn = [...new Set([...(fields.dependsOn ?? []), ...text.split(/[\s,]+/).map(modelSlug).filter(Boolean)])];
+    } else if (name === 'invariant') {
+      if (text) (fields.invariants ??= []).push(text);
+    } else if (TEXT_FIELDS.has(name) && text) {
+      fields[name] = text;
+    }
+  }
+  if (!tag) return undefined;
+  const { extraIds, ...head } = tag;
+  return { ...head, ...fields, ...(extraIds ? { extraIds } : {}) };
+}
+
+/** The model tag in a declaration's JSDoc. A class expression assigned to a variable has its JSDoc on the variable. */
+function declModelTag(decl: ts.Node): ModelTag | undefined {
+  let tags = ts.getJSDocTags(decl);
+  if (!tags.length && ts.isClassExpression(decl) && ts.isVariableDeclaration(decl.parent)) tags = ts.getJSDocTags(decl.parent);
+  return tags.length ? modelTagOf(tags) : undefined;
+}
+
+/**
+ * The model tag of the file itself: the first JSDoc block of the file (in a .vue file, of its script),
+ * unless it is the only block above the first statement and that statement is a declaration, whose doc it is then.
+ */
+function fileModelTag(sf: ts.SourceFile, isNode: (st: ts.Statement) => boolean): ModelTag | undefined {
+  const first = sf.statements[0];
+  const docs = (ts.getLeadingCommentRanges(sf.text, first ? first.getFullStart() : 0) ?? []).filter(
+    (r) => r.kind === ts.SyntaxKind.MultiLineCommentTrivia && sf.text.startsWith('/**', r.pos) && !sf.text.startsWith('/**/', r.pos),
+  );
+  if (!docs.length || (docs.length === 1 && first && isNode(first))) return undefined;
+  // Leading comments of an import are not JSDoc to getJSDocTags, so parse the block on its own.
+  const doc = ts.createSourceFile('doc.ts', sf.text.slice(docs[0].pos, docs[0].end) + '\nvar _;', ts.ScriptTarget.Latest, true);
+  return modelTagOf(ts.getJSDocTags(doc.statements[0]));
+}
+
 /**
  * Collect the declarations of one file: classes and their members, functions,
  * top-level variables, interfaces, types and enums, and in a test file its test
@@ -95,8 +155,13 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
       existing.hash = hash(existing.hash + decl.getText(sf));
       if (extra.signature && existing.signature && !existing.signature.includes(extra.signature))
         existing.signature += ' | ' + extra.signature;
+      if (!existing.model) {
+        const model = declModelTag(decl);
+        if (model) existing.model = model;
+      }
       return existing;
     }
+    const model = declModelTag(decl);
     const node: CollectedNode = {
       id,
       kind,
@@ -108,6 +173,7 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
       ...(parent ? { parent } : {}),
       ...(test ? { test } : {}),
       ...extra,
+      ...(model ? { model } : {}),
     };
     ids.set(id, node);
     nodes.push(node);
@@ -221,6 +287,9 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
     return out + text.slice(at - start);
   };
   const fileHash = hash(topLevelOther.map(([text, start]) => withoutTests(text, start)).join('\n'));
+  const isNode = (st: ts.Statement) =>
+    byDecl.has(st) || (ts.isVariableStatement(st) && st.declarationList.declarations.some((d) => byDecl.has(d)));
+  const fileModel = fileModelTag(sf, isNode);
   const fileNode: CollectedNode = {
     id: path,
     kind: 'file',
@@ -230,6 +299,7 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
     hash: fileHash,
     decl: sf,
     ...(test ? { test } : {}),
+    ...(fileModel ? { model: fileModel } : {}),
   };
   byDecl.set(sf, path);
   nodes.unshift(fileNode);
