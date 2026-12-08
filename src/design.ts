@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { canon, MODEL_FIELDS } from './model.js';
+import { modelSlug } from './symbols.js';
 import type {
   Design,
   DesignDifference,
@@ -25,12 +26,16 @@ const TEXT_FIELDS = ['responsibility', 'hides', 'interface', 'rejected', 'holds'
 const LIST_FIELDS = ['dependsOn', 'invariants'] as const;
 
 type Json = Record<string, unknown>;
+/** Model ids as slugs, without duplicates or empty ones. */
+const slugs = (ids: string[]) => [...new Set(ids.map(modelSlug).filter(Boolean))];
 const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isStrings = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
 /**
- * A design overlay from parsed JSON, checked and reduced to the keys dyffle knows. Throws on a
- * malformed one, naming where (`where` is the file, for the message).
+ * A design overlay from parsed JSON, checked and reduced to the keys dyffle knows. Element ids,
+ * `dependsOn`, rule `appliesTo` and question `affects` go through the same kebab slug as tags in the
+ * code, so `OrderRow` and `order-row` are one id. Throws on a malformed one, naming where (`where` is
+ * the file, for the message).
  */
 export function parseDesign(json: unknown, where = 'design'): Design {
   const fail = (m: string): never => {
@@ -47,11 +52,12 @@ export function parseDesign(json: unknown, where = 'design'): Design {
     return list.map((e, i) => {
       const at = `${key}[${i}]`;
       if (!isObject(e)) return fail(`${at} must be an object.`);
-      if (typeof e.id !== 'string' || !e.id) return fail(`${at} needs an "id".`);
-      if (e.kind !== undefined && e.kind !== kind) fail(`${at} ("${e.id}") has kind "${String(e.kind)}" but is listed under ${key}.`);
-      if (seen.has(e.id)) fail(`"${e.id}" is in the design twice.`);
-      seen.add(e.id);
-      const el: DesignElement = { kind, id: e.id };
+      const id = typeof e.id === 'string' ? modelSlug(e.id) : '';
+      if (!id) return fail(`${at} needs an "id".`);
+      if (e.kind !== undefined && e.kind !== kind) fail(`${at} ("${id}") has kind "${String(e.kind)}" but is listed under ${key}.`);
+      if (seen.has(id)) fail(`"${id}" is in the design twice.`);
+      seen.add(id);
+      const el: DesignElement = { kind, id };
       for (const f of TEXT_FIELDS) {
         if (e[f] === undefined) continue;
         if (typeof e[f] !== 'string') fail(`${at}.${f} ("${e.id}") must be a string.`);
@@ -59,8 +65,8 @@ export function parseDesign(json: unknown, where = 'design'): Design {
       }
       for (const f of LIST_FIELDS) {
         if (e[f] === undefined) continue;
-        if (!isStrings(e[f])) fail(`${at}.${f} ("${e.id}") must be an array of strings.`);
-        el[f] = [...(e[f] as string[])];
+        if (!isStrings(e[f])) fail(`${at}.${f} ("${id}") must be an array of strings.`);
+        el[f] = f === 'dependsOn' ? slugs(e[f] as string[]) : [...(e[f] as string[])];
       }
       return el;
     });
@@ -74,13 +80,14 @@ export function parseDesign(json: unknown, where = 'design'): Design {
     return (json[key] as unknown[]).map((x, i) => (isObject(x) ? item(x, `${key}[${i}]`) : fail(`${key}[${i}] must be an object.`)));
   };
   const str = (x: Json, k: string, at: string) => (typeof x[k] === 'string' && x[k] ? (x[k] as string) : fail(`${at} needs a "${k}".`));
-  const strs = (x: Json, k: string, at: string) => (x[k] === undefined ? {} : isStrings(x[k]) ? { [k]: [...(x[k] as string[])] } : fail(`${at}.${k} must be an array of strings.`));
-  const rules = list('rules', (x, at): DesignRule => ({ id: str(x, 'id', at), text: str(x, 'text', at), ...strs(x, 'appliesTo', at) }));
+  const strs = (x: Json, k: string, at: string, ids = false) =>
+    x[k] === undefined ? {} : isStrings(x[k]) ? { [k]: ids ? slugs(x[k] as string[]) : [...(x[k] as string[])] } : fail(`${at}.${k} must be an array of strings.`);
+  const rules = list('rules', (x, at): DesignRule => ({ id: str(x, 'id', at), text: str(x, 'text', at), ...strs(x, 'appliesTo', at, true) }));
   const openQuestions = list('openQuestions', (x, at): DesignQuestion => ({
     id: str(x, 'id', at),
     question: str(x, 'question', at),
     ...strs(x, 'options', at),
-    ...strs(x, 'affects', at),
+    ...strs(x, 'affects', at, true),
   }));
   return {
     modelVersion: 1,

@@ -1155,6 +1155,18 @@ describe('model', () => {
     assert.throws(() => parseDesign({ source: 'design', mechanisms: [{ id: 'a' }, { id: 'a' }] }), /"a" is in the design twice/);
     assert.throws(() => parseDesign({ source: 'design', entities: [{ kind: 'mechanic', id: 'a' }] }), /listed under entities/);
     assert.throws(() => parseDesign({ source: 'design', mechanisms: [{ id: 'a', dependsOn: 'b' }] }), /dependsOn \("a"\) must be an array/);
+    // Design ids go through the same slug as tags in the code: OrderRow is order-row.
+    const slugged = parseDesign({
+      source: 'design',
+      mechanisms: [{ id: 'ReportLabels', dependsOn: ['User', 'user'] }],
+      rules: [{ id: 'R1', text: 'x', appliesTo: ['ReportLabels'] }],
+      openQuestions: [{ id: 'q', question: '?', affects: ['UserDirectory'] }],
+    });
+    assert.deepEqual(slugged.mechanisms[0], { kind: 'mechanic', id: 'report-labels', dependsOn: ['user'] });
+    assert.deepEqual(slugged.rules[0], { id: 'R1', text: 'x', appliesTo: ['report-labels'] });
+    assert.deepEqual(slugged.openQuestions[0].affects, ['user-directory']);
+    assert.throws(() => parseDesign({ source: 'design', mechanisms: [{ id: 'ReportLabels' }, { id: 'report-labels' }] }), /"report-labels" is in the design twice/);
+    assert.equal(linkDesign(base.model, parseDesign({ source: 'design', mechanisms: [{ id: 'Reporting' }] })).mechanisms.find((e) => e.id === 'reporting').status, 'built');
   });
 
   it('links the model to a design: planned, built, differs and untracked, with undeclared and unused dependencies', () => {

@@ -285,6 +285,8 @@ Warnings: `unknown-id` (an id that no declaration gives fields, usually a typo),
 
 A design overlay is a model planned before or beside the code: an architecture to preview, or the plan a feature is built against. It has the shape of `dyffle model --no-symbols` output with `"source": "design"`, plus rules and open questions. Keys a design does not use (`uses`, `warnings`, `diff`) are ignored. JSON only.
 
+Ids in a design (element `id`, `dependsOn`, rule `appliesTo`, question `affects`) go through the same kebab-case slug as tags in the code, so `OrderRow` and `order-row` name one element. Rule and question ids are kept as written.
+
 ```jsonc
 {
   "modelVersion": 1,
@@ -319,7 +321,7 @@ dyffle reads `dyffle.design.json` at the root, or the file given with `--design 
 }
 ```
 
-- **planned**: in the design, tagged nowhere in the code. **built**: in both, and every field the design sets is equal in the code. **differs**: in both, and some field differs; `differences` lists each with the design's and the code's value (absent when that side does not set it). Every field is compared, text included, and `kind`; `dependsOn` is compared as a set. A field the design leaves out is not specified and never differs. **untracked**: tagged in the code, not in the design.
+- **planned**: in the design, tagged nowhere in the code. **built**: in both, and every field the design sets is equal in the code. **differs**: in both, and some field differs; `differences` lists each with the design's and the code's value (absent when that side does not set it). Every field is compared, text included, and `kind`; `dependsOn` is compared as a set. **A field the design leaves out is not specified, so it never differs**: the design pins only what it states, and code may add fields (say a `@hides` or `@rejected` the design is silent on) and still be built. To pin a field, set it in the design. **untracked**: tagged in the code, not in the design.
 - `undeclared`: tagged ids the element's code uses without a `@dependsOn`. `unused`: tagged ids in its `@dependsOn` that its code never uses. These are checked with or without a design.
 - An element is listed under the kind it has in the code when it has one. `--no-symbols` leaves out `home`.
 
