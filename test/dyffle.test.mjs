@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildBaseIndex, buildModel, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
+import { buildBaseIndex, buildModel, buildOverlay, embedSection, LiveSession, markdownReport, merge, mermaidModuleMap, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, parseUnifiedDiff, query, queryMarkdown, reach, reachGraph, readReviewInput, rebase, removeWorktreeRefs, reverseApply, reviewsMarkdown, serve, sliceHunks, standaloneHtml, worktreeId } from '../dist/index.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/nest-app/', import.meta.url));
 const vueFixture = fileURLToPath(new URL('./fixtures/vue-app/', import.meta.url));
@@ -918,7 +918,7 @@ describe('Vue fixture: single-file components and vue-router routes', () => {
 });
 
 describe('model', () => {
-  let dir, base, merged, vueBase;
+  let dir, base, merged, vueBase, vueMerged;
   const node = (index, id) => index.nodes.find((n) => n.id === id);
   const el = (model, id) => [...model.mechanisms, ...model.entities].find((e) => e.id === id);
   const svc = 'src/reports/reports.service.ts#ReportsService';
@@ -938,7 +938,15 @@ describe('model', () => {
     merged = merge(base, buildOverlay({ root: dir, baseRef: 'main' }));
     const vueDir = mkdtempSync(join(tmpdir(), 'dyffle-'));
     cpSync(join(vueFixture, 'base'), vueDir, { recursive: true });
+    git(vueDir, 'init', '-q', '-b', 'main');
+    git(vueDir, 'add', '-A');
+    git(vueDir, 'commit', '-qm', 'base');
     vueBase = buildBaseIndex({ root: vueDir });
+    git(vueDir, 'checkout', '-qb', 'feature');
+    cpSync(join(vueFixture, 'pr'), vueDir, { recursive: true });
+    git(vueDir, 'add', '-A');
+    git(vueDir, 'commit', '-qm', 'pr');
+    vueMerged = merge(vueBase, buildOverlay({ root: vueDir, baseRef: 'main' }));
     rmSync(vueDir, { recursive: true, force: true });
   });
   after(() => rmSync(dir, { recursive: true, force: true }));
@@ -982,8 +990,8 @@ describe('model', () => {
       for (const f of ['src/reports/reports.service.ts', 'src/reports/report-labels.ts', 'src/users/user.entity.ts'])
         writeFileSync(join(plain, f), readFileSync(join(plain, f), 'utf8').replace(/^\s*\/\*\*[\s\S]*?\*\/\n/gm, '\n'));
       const untagged = buildBaseIndex({ root: plain });
-      // A class's hash still covers the doc comments of its members, as it covers any comment in its body.
-      for (const id of [`${svc}.exportUsers`, 'src/reports/report-labels.ts', 'src/users/user.entity.ts#User']) {
+ // A class's hash leaves out its members' doc comments too, so a tag on a method changes only the method.
+      for (const id of [svc, `${svc}.exportUsers`, 'src/reports/report-labels.ts', 'src/users/user.entity.ts#User']) {
         assert.equal(node(untagged, id).model, undefined);
         assert.equal(node(untagged, id).hash, node(base, id).hash, id);
       }
@@ -1032,14 +1040,93 @@ describe('model', () => {
     assert.deepEqual(rebase(merged).model, base.model);
   });
 
+  it('marks a tag-only change as modified, with the base-side tags and the JSDoc lines in its hunks', () => {
+    const f = 'src/composables/useOrders.ts';
+    const list = node(vueMerged, `${f}#useOrders`);
+    assert.equal(list.change.status, 'modified');
+    assert.equal(list.change.modelChanged, true);
+    assert.deepEqual(list.change.previousModel, { kind: 'mechanic', id: 'order-format' });
+    assert.deepEqual(list.model, { kind: 'mechanic', id: 'order-list', responsibility: 'Load the orders a view lists.' });
+    const lines = (n) => n.change.hunks.flatMap((h) => h.lines.filter((l) => l.t !== ' ').map((l) => l.t + l.text));
+    assert.deepEqual(lines(list), ['-/** @mechanic order-format */', '+/**', '+ * @mechanic order-list', '+ * @responsibility Load the orders a view lists.', '+ */']);
+    // The doc block starts the node's diff slice; its range stays at the declaration.
+    assert.equal(list.docStart, 10);
+    assert.equal(list.range[0], 14);
+    const order = node(vueMerged, `${f}#Order`);
+    assert.equal(order.change.status, 'modified');
+    assert.equal(order.change.previousModel.holds, "An order's id and total.");
+    assert.deepEqual(lines(order), ["- * @holds An order's id and total.", "+ * @holds An order's id and its total in euros."]);
+    // A code change keeps its tags, so it has no previousModel.
+    const format = node(vueMerged, `${f}#formatTotal`).change;
+    assert.equal(format.status, 'modified');
+    assert.equal(format.modelChanged, undefined);
+    // The file's own lines leave out the doc blocks of its declarations.
+    assert.equal(node(vueMerged, f).change, undefined);
+  });
+
+  it('diffs the model: changed fields, added elements, retagged nodes and the mechanisms a change touches', () => {
+    const f = 'src/composables/useOrders.ts';
+    assert.deepEqual(vueMerged.modelDiff, modelDiff(vueBase, vueMerged));
+    assert.deepEqual(vueMerged.modelDiff, {
+      mechanisms: [
+        {
+          kind: 'mechanic',
+          id: 'order-format',
+          status: 'touched',
+          counts: { added: 0, modified: 1, removed: 0 },
+          symbols: { added: [], modified: [`${f}#formatTotal`], removed: [] },
+          retaggedOut: [`${f}#useOrders`],
+        },
+        {
+          kind: 'mechanic',
+          id: 'order-list',
+          status: 'added',
+          counts: { added: 0, modified: 1, removed: 0 },
+          symbols: { added: [], modified: [`${f}#useOrders`], removed: [] },
+          retaggedIn: [`${f}#useOrders`],
+        },
+      ],
+      entities: [
+        {
+          kind: 'entity',
+          id: 'order',
+          status: 'changed',
+          fields: ['holds'],
+          previous: { holds: "An order's id and total." },
+          counts: { added: 0, modified: 1, removed: 0 },
+          symbols: { added: [], modified: [`${f}#Order`], removed: [] },
+        },
+      ],
+      retagged: [{ symbol: `${f}#useOrders`, from: 'order-format', to: 'order-list' }],
+    });
+    // A change that leaves the tagged code alone leaves the model diff empty.
+    assert.deepEqual(merged.modelDiff, { mechanisms: [], entities: [], retagged: [] });
+    assert.equal(rebase(vueMerged).modelDiff, undefined);
+  });
+
+  it('lists the mechanisms a change touches in the report', () => {
+    const md = markdownReport(vueMerged);
+    assert.match(md, /### Mechanisms\n\n- ⚪ `order-format` touched · ~1 symbols · 1 retagged\n- 🟢 `order-list` added · ~1 symbols · 1 retagged\n- 🟡 `order` \(entity\) changed: holds · ~1 symbols\n/);
+    assert.ok(!markdownReport(merged).includes('### Mechanisms'));
+  });
+
   it('dyffle model prints the model, and --no-symbols leaves out the code', () => {
     const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
     const file = join(dir, 'merged.json');
     writeFileSync(file, JSON.stringify(merged));
     const out = JSON.parse(execFileSync(process.execPath, [cli, 'model', file], { encoding: 'utf8' }));
-    assert.deepEqual(out, merged.model);
+    assert.deepEqual(out, { ...merged.model, diff: merged.modelDiff });
+    // A base index has no diff.
+    writeFileSync(file, JSON.stringify(base));
+    assert.equal(JSON.parse(execFileSync(process.execPath, [cli, 'model', file], { encoding: 'utf8' })).diff, undefined);
+    writeFileSync(file, JSON.stringify(vueMerged));
+    const vue = JSON.parse(execFileSync(process.execPath, [cli, 'model', file, '--no-symbols'], { encoding: 'utf8' }));
+    assert.deepEqual(vue.diff, modelDiffWithoutSymbols(vueMerged.modelDiff));
+    assert.deepEqual(vue.diff.mechanisms[1], { kind: 'mechanic', id: 'order-list', status: 'added', counts: { added: 0, modified: 1, removed: 0 } });
+    assert.ok(!JSON.stringify(vue).includes('src/'));
+    writeFileSync(file, JSON.stringify(merged));
     const bare = JSON.parse(execFileSync(process.execPath, [cli, 'model', file, '--no-symbols'], { encoding: 'utf8' }));
-    assert.deepEqual(bare, modelWithoutSymbols(merged.model));
+    assert.deepEqual(bare, { ...modelWithoutSymbols(merged.model), diff: modelDiffWithoutSymbols(merged.modelDiff) });
     const reporting = el(bare, 'reporting');
     for (const k of ['home', 'symbols', 'files', 'implementations']) assert.equal(reporting[k], undefined, k);
     assert.equal(reporting.responsibility, 'Turn user data into reports.');

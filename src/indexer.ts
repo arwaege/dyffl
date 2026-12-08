@@ -3,7 +3,7 @@ import { Analyzer, type FileAnalysis, type ProjectOptions } from './analyzer.js'
 import { deletedText, filterHunks, hunksWithin, parseUnifiedDiff, reverseApply, sliceHunks, type DiffFile } from './diff.js';
 import { finalize, moduleAssigner } from './finalize.js';
 import { diffAgainst, headCommit, mergeBase, showFile } from './git.js';
-import { buildModel } from './model.js';
+import { buildModel, sameModelTag } from './model.js';
 import { SCHEMA_VERSION, type FileInfo, type Index, type IndexKind, type PrInfo, type SymbolNode, type TestCase } from './schema.js';
 import { collectFile, compactSignature } from './symbols.js';
 import { isVueFile, parseSource, vueBlockLines } from './vue.js';
@@ -109,6 +109,9 @@ function pairTestCases(added: SymbolNode[], removedEntries: [string, OldNode][])
   return pairs;
 }
 
+/** A node's lines in a diff: its range, from the start of its JSDoc so tag lines belong to it. */
+const span = (n: Pick<SymbolNode, 'range' | 'docStart'>): [number, number] => [n.docStart ?? n.range[0], n.range[1]];
+
 const TS_FILE = /\.[cm]?tsx?$/;
 const isIndexable = (p: string) => (TS_FILE.test(p) || isVueFile(p)) && !p.endsWith('.d.ts') && !p.includes('node_modules/');
 
@@ -205,7 +208,7 @@ export function buildOverlay(opts: OverlayOptions): Index {
       return (x?: number) => x != null && !inAny(symbols, x) && (!scripts || inAny(scripts, x));
     };
     const oldBlocks = vueBlocks(oldText);
-    const oldOwn = ownLines([...oldNodes.values()].filter((n) => n.kind !== 'file').map((n) => n.range), oldBlocks);
+    const oldOwn = ownLines([...oldNodes.values()].filter((n) => n.kind !== 'file').map(span), oldBlocks);
 
     if (df.status === 'removed') {
       index.files.push({ path: df.path, module: '', test: false, hash: '', imports: [], change: fileChange });
@@ -215,9 +218,9 @@ export function buildOverlay(opts: OverlayOptions): Index {
       (index.files[index.files.length - 1] as FileInfo).change = fileChange;
       const added = index.nodes.slice(index.nodes.length - r.nodes.length);
       const newBlocks = vueBlocks(a.text(df.path)?.replace(/\r\n/g, '\n'));
-      const newOwn = ownLines(added.filter((n) => n.kind !== 'file').map((n) => n.range), newBlocks);
-      const hunksOf = (n: SymbolNode, oldRange?: [number, number]) =>
-        n.kind === 'file' ? filterHunks(df.hunks, (l) => (l.t === '-' ? oldOwn(l.o) : newOwn(l.n))) : sliceHunks(df.hunks, n.range, oldRange);
+      const newOwn = ownLines(added.filter((n) => n.kind !== 'file').map(span), newBlocks);
+      const hunksOf = (n: SymbolNode, old?: Pick<SymbolNode, 'range' | 'docStart'>) =>
+        n.kind === 'file' ? filterHunks(df.hunks, (l) => (l.t === '-' ? oldOwn(l.o) : newOwn(l.n))) : sliceHunks(df.hunks, span(n), old && span(old));
       for (const tag of ['template', 'style'] as const) {
         const ranges = (bs: ReturnType<typeof vueBlocks>) => (bs ?? []).filter((b) => b.tag === tag).map((b) => b.range);
         const hunks = hunksWithin(df.hunks, ranges(newBlocks), ranges(oldBlocks));
@@ -237,16 +240,18 @@ export function buildOverlay(opts: OverlayOptions): Index {
           continue;
         }
         // A test case that only moved to another describe block has the same text, but is still a change.
-        if (old.hash === n.hash && !pairedTests.has(n.id)) continue;
+        const modelChanged = !sameModelTag(old.model, n.model);
+        if (old.hash === n.hash && !pairedTests.has(n.id) && !modelChanged) continue;
         const renamedFrom = old.id !== n.id ? { previousId: old.id } : {};
         const sigChanged = compactSignature(old.signature) !== compactSignature(n.signature);
         n.change = {
           status: 'modified',
-          hunks: hunksOf(n, old.range),
+          hunks: hunksOf(n, old),
           previousRange: old.range,
           ...renamedFrom,
           ...(sigChanged ? { signatureChanged: true, previousSignature: old.signature ?? '' } : {}),
           ...(old.testCase ? { previousTestCase: old.testCase } : {}),
+          ...(modelChanged ? { modelChanged: true, ...(old.model ? { previousModel: old.model } : {}) } : {}),
         };
       }
       for (const m of index.modules.slice(index.modules.length - r.modules.length)) {
@@ -262,7 +267,7 @@ export function buildOverlay(opts: OverlayOptions): Index {
         module: '',
         uses: [],
         references: [],
-        change: { status: 'removed', hunks: sliceHunks(df.hunks, undefined, old.range), previousRange: old.range },
+        change: { status: 'removed', hunks: sliceHunks(df.hunks, undefined, span(old)), previousRange: old.range },
       });
     }
   }

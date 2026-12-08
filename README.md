@@ -378,6 +378,8 @@ The target is a node id, a `Class.method`, `Class` or function name, a bare memb
 
 `queryMarkdown(result)` turns any of these results into the short Markdown of `dyffle query`.
 
+On a merged index, `dyffle model` adds `"diff"` (`index.modelDiff`, from `modelDiff(base, merged)`): per mechanism and entity its `status` (`added`, `removed`, `changed` with `fields` and their `previous` values, or `touched`), `counts` and `symbols` of the nodes the change added, modified and removed, `retaggedIn`/`retaggedOut`, and a top-level `retagged` list. `--no-symbols` keeps only ids, statuses, fields and counts (`modelDiffWithoutSymbols`). A tag-only change marks the node `modified` with `change.modelChanged` and `change.previousModel`, and a node's `docStart` (first line of its JSDoc) makes its hunks include the tag lines. A class's hash leaves out its members' JSDoc. The Markdown report lists the touched elements under **Mechanisms**.
+
 `buildModel(index)` derives the [model](#the-model-in-the-code-dyffle-model) from the tags on an index's nodes (removed nodes left out), and `modelWithoutSymbols(model)` strips its links to code. Base and merged indexes already carry it as `index.model`.
 
 `LiveSession` is what `dyffle watch` runs, and can run in your own process too. Sessions on worktrees of one repository can share their base indexes, so a commit is indexed once and not once per worktree. Give them the same `baseCacheDir`:

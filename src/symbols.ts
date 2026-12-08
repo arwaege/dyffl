@@ -117,15 +117,48 @@ function declModelTag(decl: ts.Node): ModelTag | undefined {
   return tags.length ? modelTagOf(tags) : undefined;
 }
 
+/** The JSDoc blocks in the comments that start at `pos` (a node's full start: above its decorators). */
+function docRanges(sf: ts.SourceFile, pos: number): ts.CommentRange[] {
+  return (ts.getLeadingCommentRanges(sf.text, pos) ?? []).filter(
+    (r) => r.kind === ts.SyntaxKind.MultiLineCommentTrivia && sf.text.startsWith('/**', r.pos) && !sf.text.startsWith('/**/', r.pos),
+  );
+}
+
+/**
+ * First line of the JSDoc block nearest above a declaration (an earlier block may be the file's own).
+ * A class expression assigned to a variable has its JSDoc on the statement.
+ */
+function docStartOf(sf: ts.SourceFile, decl: ts.Node): number | undefined {
+  const at = ts.isClassExpression(decl) && ts.isVariableDeclaration(decl.parent) ? decl.parent.parent.parent : decl;
+  const doc = docRanges(sf, at.getFullStart()).at(-1);
+  return doc ? lineOf(sf, doc.pos) : undefined;
+}
+
+/** A class's source text without its members' JSDoc, so a tag on a method changes the method and not the class. */
+function classText(sf: ts.SourceFile, c: ts.ClassLikeDeclaration): string {
+  const start = c.getStart(sf);
+  let out = '';
+  let at = start;
+  for (const m of c.members)
+    for (const r of docRanges(sf, m.getFullStart())) {
+      // A block on lines of its own goes with those lines, so removing it leaves no blank line behind.
+      const indent = /[ \t]*$/.exec(sf.text.slice(at, r.pos))![0].length;
+      const lineStart = r.pos - indent;
+      const ownLines = lineStart === 0 || sf.text[lineStart - 1] === '\n';
+      const after = /^[ \t]*\r?\n/.exec(sf.text.slice(r.end));
+      out += sf.text.slice(at, ownLines && after ? lineStart : r.pos);
+      at = ownLines && after ? r.end + after[0].length : r.end;
+    }
+  return out + sf.text.slice(at, c.getEnd());
+}
+
 /**
  * The model tag of the file itself: the first JSDoc block of the file (in a .vue file, of its script),
  * unless it is the only block above the first statement and that statement is a declaration, whose doc it is then.
  */
 function fileModelTag(sf: ts.SourceFile, isNode: (st: ts.Statement) => boolean): ModelTag | undefined {
   const first = sf.statements[0];
-  const docs = (ts.getLeadingCommentRanges(sf.text, first ? first.getFullStart() : 0) ?? []).filter(
-    (r) => r.kind === ts.SyntaxKind.MultiLineCommentTrivia && sf.text.startsWith('/**', r.pos) && !sf.text.startsWith('/**/', r.pos),
-  );
+  const docs = docRanges(sf, first ? first.getFullStart() : 0);
   if (!docs.length || (docs.length === 1 && first && isNode(first))) return undefined;
   // Leading comments of an import are not JSDoc to getJSDocTags, so parse the block on its own.
   const doc = ts.createSourceFile('doc.ts', sf.text.slice(docs[0].pos, docs[0].end) + '\nvar _;', ts.ScriptTarget.Latest, true);
@@ -152,6 +185,8 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
     if (existing) {
       // Overloads and get/set pairs share one id.
       existing.range = [Math.min(existing.range[0], range[0]), Math.max(existing.range[1], range[1])];
+      const docStart = docStartOf(sf, decl);
+      if (docStart !== undefined && (existing.docStart === undefined || docStart < existing.docStart)) existing.docStart = docStart;
       existing.hash = hash(existing.hash + decl.getText(sf));
       if (extra.signature && existing.signature && !existing.signature.includes(extra.signature))
         existing.signature += ' | ' + extra.signature;
@@ -162,12 +197,14 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
       return existing;
     }
     const model = declModelTag(decl);
+    const docStart = docStartOf(sf, decl);
     const node: CollectedNode = {
       id,
       kind,
       name,
       file: path,
       range,
+      ...(docStart !== undefined ? { docStart } : {}),
       hash: hash(decl.getText(sf)),
       decl,
       ...(parent ? { parent } : {}),
@@ -189,6 +226,7 @@ export function collectFile(sf: ts.SourceFile, path: string): FileSymbols {
     const heritage = (c.heritageClauses ?? []).map((h) => h.getText()).join(' ');
     const tps = c.typeParameters ? `<${c.typeParameters.map((t) => t.getText()).join(', ')}>` : '';
     const cls = add(c, 'class', name, {
+      hash: hash(classText(sf, c)),
       exported,
       signature: norm(`${modifierText(c)} ${tps} ${heritage}`) || undefined,
       ...decoratorList(c),

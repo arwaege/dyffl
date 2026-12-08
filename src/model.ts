@@ -1,4 +1,4 @@
-import type { Index, Model, ModelElement, ModelFields, ModelKind, ModelTag, ModelWarning, SymbolNode } from './schema.js';
+import type { Index, Model, ModelDiff, ModelElement, ModelElementDiff, ModelFields, ModelKind, ModelTag, ModelWarning, SymbolNode } from './schema.js';
 
 /** A tag's fields, without its kind, id and extra ids. */
 function fieldsOf(tag: ModelTag): ModelFields {
@@ -137,4 +137,100 @@ export function modelWithoutSymbols(model: Model): Model {
     entities: model.entities.map(strip),
     warnings: model.warnings.map(({ nodes: _n, ...w }): ModelWarning => w),
   };
+}
+
+/** The fields compared between two versions of an element, in the order they are reported. */
+const FIELDS: (keyof ModelFields)[] = ['responsibility', 'hides', 'interface', 'dependsOn', 'rejected', 'holds', 'invariants'];
+
+/** A value as a canonical string, so tags compare equal whatever order their keys were set in. */
+const canon = (v: unknown): string =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? '{' + Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => JSON.stringify(k) + ':' + canon(x)).join(',') + '}'
+    : JSON.stringify(v) ?? '';
+
+/** Whether two declarations carry the same model tags (both none counts as the same). */
+export function sameModelTag(a: ModelTag | undefined, b: ModelTag | undefined): boolean {
+  return canon(a) === canon(b);
+}
+
+/**
+ * What a change did to the model, from a base index and the merged index on top of it: elements
+ * added, removed or with changed fields, the changed nodes of each element (the mechanisms a PR
+ * touches) and the nodes that moved between elements. Elements the change left alone are not listed.
+ */
+export function modelDiff(base: Index, merged: Index): ModelDiff {
+  const renamed = merged.pr?.renamedSymbols ?? {};
+  const remap = (id: string) => renamed[id] ?? id;
+  const elements = (m: Model) => new Map([...m.mechanisms, ...m.entities].map((e) => [e.id, e]));
+  const owners = (els: Map<string, ModelElement>, key: (s: string) => string) => {
+    const o = new Map<string, string>();
+    for (const e of els.values()) for (const s of e.symbols ?? []) o.set(key(s), e.id);
+    return o;
+  };
+  const was = elements(base.model ?? buildModel(base));
+  const is = elements(merged.model ?? buildModel(merged));
+  // Base-side nodes go by their merged-side ids, so a renamed file does not look like a retag.
+  const wasOwner = owners(was, remap);
+  const isOwner = owners(is, (s) => s);
+
+  const diffs = new Map<string, ModelElementDiff>();
+  const entry = (id: string): ModelElementDiff => {
+    let d = diffs.get(id);
+    if (!d) {
+      const e = is.get(id) ?? was.get(id)!;
+      const status = !was.has(id) ? 'added' : !is.has(id) ? 'removed' : 'touched';
+      diffs.set(id, (d = { kind: e.kind, id, status, counts: { added: 0, modified: 0, removed: 0 }, symbols: { added: [], modified: [], removed: [] } }));
+    }
+    return d;
+  };
+
+  for (const [id, e] of is) {
+    const old = was.get(id);
+    if (!old) {
+      entry(id);
+      continue;
+    }
+    const fields = [...(old.kind !== e.kind ? ['kind' as const] : []), ...FIELDS.filter((f) => canon(old[f]) !== canon(e[f]))];
+    if (!fields.length) continue;
+    const d = entry(id);
+    d.status = 'changed';
+    d.fields = fields;
+    d.previous = Object.fromEntries(fields.filter((f) => old[f] !== undefined).map((f) => [f, old[f]]));
+  }
+  for (const id of was.keys()) if (!is.has(id)) entry(id);
+
+  for (const n of merged.nodes) {
+    const status = n.change?.status;
+    if (!status) continue;
+    const id = status === 'removed' ? wasOwner.get(remap(n.id)) : (isOwner.get(n.id) ?? wasOwner.get(n.id));
+    if (!id) continue;
+    const d = entry(id);
+    d.symbols![status].push(n.id);
+    d.counts[status]++;
+  }
+
+  const retagged: NonNullable<ModelDiff['retagged']> = [];
+  const baseIds = new Set(base.nodes.map((n) => remap(n.id)));
+  for (const n of merged.nodes) {
+    if (n.change?.status === 'removed' || !baseIds.has(n.id)) continue;
+    const from = wasOwner.get(n.id);
+    const to = isOwner.get(n.id);
+    if (from === to) continue;
+    retagged.push({ symbol: n.id, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+    if (from) (entry(from).retaggedOut ??= []).push(n.id);
+    if (to) (entry(to).retaggedIn ??= []).push(n.id);
+  }
+
+  const list = [...diffs.values()].sort((a, b) => a.id.localeCompare(b.id));
+  return {
+    mechanisms: list.filter((d) => d.kind === 'mechanic'),
+    entities: list.filter((d) => d.kind === 'entity'),
+    retagged,
+  };
+}
+
+/** A model diff without its links to code: counts stay, node ids go. */
+export function modelDiffWithoutSymbols(diff: ModelDiff): ModelDiff {
+  const strip = ({ symbols: _s, retaggedIn: _i, retaggedOut: _o, ...rest }: ModelElementDiff): ModelElementDiff => rest;
+  return { mechanisms: diff.mechanisms.map(strip), entities: diff.entities.map(strip) };
 }

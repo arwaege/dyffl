@@ -5,7 +5,7 @@ export { finalize, moduleAssigner } from './finalize.js';
 export { removeWorktreeRefs, worktreeId } from './git.js';
 export { buildBaseIndex, buildOverlay, type OverlayOptions } from './indexer.js';
 export { fileEdges, findCycles, merge, moduleEdges, rebase, type MergeOptions } from './merge.js';
-export { buildModel, modelWithoutSymbols } from './model.js';
+export { buildModel, modelDiff, modelDiffWithoutSymbols, modelWithoutSymbols, sameModelTag } from './model.js';
 export { query, queryMarkdown, type BranchSummary, type FileImpact, type NodeImpact, type QueryCandidate, type QueryOptions, type QueryResult } from './query.js';
 export { reach, reachGraph, testedBy, type Reach, type ReachGraph, type ReachOptions } from './reach.js';
 export { EMBED_END, EMBED_START, embedSection, markdownReport, routeLabel, type ReportOptions } from './report.js';

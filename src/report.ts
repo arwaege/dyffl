@@ -78,6 +78,19 @@ export function markdownReport(index: Index, opts: ReportOptions = {}): string {
     list(c.affectedRoutes, (r) => `**${routeLabel(r.route, index.globalPrefix)}** via ${r.chain.map((id) => code(short(id))).join(' → ')}`);
   }
 
+  const md = index.modelDiff;
+  const els = md ? [...md.mechanisms, ...md.entities] : [];
+  if (els.length) {
+    out.push('### Mechanisms', '');
+    const mark = { added: '🟢', removed: '🔴', changed: '🟡', touched: '⚪' } as const;
+    list(els, (d) => {
+      const { added, modified, removed } = d.counts;
+      const counts = [added && `+${added}`, modified && `~${modified}`, removed && `−${removed}`].filter(Boolean).join(' ');
+      const moved = (d.retaggedIn?.length ?? 0) + (d.retaggedOut?.length ?? 0);
+      return `${mark[d.status]} ${code(d.id)}${d.kind === 'entity' ? ' (entity)' : ''} ${d.status}${d.fields ? ': ' + d.fields.join(', ') : ''}${counts ? ` · ${counts} symbols` : ''}${moved ? ` · ${moved} retagged` : ''}`;
+    });
+  }
+
   const changed = index.nodes.filter((n) => n.change && n.kind !== 'file' && !n.test);
   const testFiles = new Set(index.files.filter((f) => f.change && f.test).map((f) => f.path));
   if (changed.length) {

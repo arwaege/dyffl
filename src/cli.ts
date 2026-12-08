@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { buildBaseIndex, buildOverlay } from './indexer.js';
 import { LiveSession } from './live.js';
 import { merge } from './merge.js';
-import { buildModel, modelWithoutSymbols } from './model.js';
+import { buildModel, modelDiffWithoutSymbols, modelWithoutSymbols } from './model.js';
 import { query, queryMarkdown, type QueryResult } from './query.js';
 import { embedSection, markdownReport } from './report.js';
 import { reviewsMarkdown } from './reviews.js';
@@ -64,7 +64,9 @@ Commands
             @entity with their fields) as JSON: mechanisms and entities with
             their symbols, files, implementations and the ids they use, plus
             warnings. Reads a base or merged index, or indexes --root when
-            none is given. --no-symbols leaves out every link to code.
+            none is given. A merged index adds "diff": what the change did to
+            the model and which mechanisms it touches. --no-symbols leaves
+            out every link to code.
 
 Project options
   --root <dir>        Directory node ids are relative to (default: cwd)
@@ -209,7 +211,9 @@ async function main(argv: string[]): Promise<void> {
     case 'model': {
       const index = args[0] ? readIndex(args[0], 'index path') : buildBaseIndex(project);
       const model = index.model ?? buildModel(index);
-      write(json(v['no-symbols'] ? modelWithoutSymbols(model) : model));
+      const bare = v['no-symbols'];
+      const diff = index.modelDiff && { diff: bare ? modelDiffWithoutSymbols(index.modelDiff) : index.modelDiff };
+      write(json({ ...(bare ? modelWithoutSymbols(model) : model), ...diff }));
       break;
     }
     case 'report': {

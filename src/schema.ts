@@ -56,6 +56,10 @@ export interface Change {
   previousId?: string;
   /** A test case's description on the base side, for modified test cases. */
   previousTestCase?: TestCase;
+  /** Set when the declaration's `@mechanic`/`@entity` tags changed, which counts as a change even when its code did not. */
+  modelChanged?: boolean;
+  /** The model tags on the base side when they changed; absent when the declaration had none. */
+  previousModel?: ModelTag;
   /** What a modified or removed test case referred to on the base side (merged only): what its body no longer reaches, or what it used to cover. */
   previousUses?: string[];
 }
@@ -144,6 +148,8 @@ export interface SymbolNode {
   module: string;
   /** 1-based inclusive line range, decorators included. */
   range: [number, number];
+  /** First line of the JSDoc block right above the declaration, when it has one. The node's diff slice starts here, so it shows tag changes. */
+  docStart?: number;
   /** Id of the containing class, for members. */
   parent?: string;
   exported?: boolean;
@@ -342,6 +348,8 @@ export interface Index {
   checks?: Checks;
   /** The structural model derived from the `model` tags on the nodes. In base and merged indexes, not in an overlay. */
   model?: Model;
+  /** What the change did to the model: base model against merged model. Only in a merged index. */
+  modelDiff?: ModelDiff;
 }
 
 /** A mechanic or entity of the model with the code that belongs to it. */
@@ -381,4 +389,32 @@ export interface Model {
   mechanisms: ModelElement[];
   entities: ModelElement[];
   warnings: ModelWarning[];
+}
+
+/** How one mechanic or entity fared in a change. Elements the change left alone are not listed. */
+export interface ModelElementDiff {
+  kind: ModelKind;
+  id: string;
+  /** added or removed: the id is tagged on one side only. changed: its kind or fields differ. touched: only its code or its nodes changed. */
+  status: 'added' | 'removed' | 'changed' | 'touched';
+  /** The fields that differ, for a changed element (`kind`, `responsibility`, `dependsOn`, ...). */
+  fields?: string[];
+  /** The base-side values of those fields (a field absent here was not set on the base side). */
+  previous?: ModelFields & { kind?: ModelKind };
+  /** How many of its nodes the change added, modified and removed. */
+  counts: { added: number; modified: number; removed: number };
+  /** Those nodes: added and modified ones as they belong on the merged side, removed ones on the base side. Like the retag lists, left out by `dyffle model --no-symbols`. */
+  symbols?: { added: string[]; modified: string[]; removed: string[] };
+  /** Nodes that moved to it from another element, or from none. */
+  retaggedIn?: string[];
+  /** Nodes that moved from it to another element, or to none. */
+  retaggedOut?: string[];
+}
+
+/** What a change did to the model, as `dyffle model` prints it under `diff` for a merged index. */
+export interface ModelDiff {
+  mechanisms: ModelElementDiff[];
+  entities: ModelElementDiff[];
+  /** Nodes on both sides whose element changed. `from` or `to` is absent when the node had or has none. Left out by `dyffle model --no-symbols`. */
+  retagged?: { symbol: string; from?: string; to?: string }[];
 }
