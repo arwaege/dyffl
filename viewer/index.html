@@ -1679,6 +1679,22 @@ function renderSummary() {
   const section = (title, items, render, warn) => `<h3>${title}<span class="count ${warn && items.length ? 'warn' : ''}">${items.length}</span></h3>${items.length ? `<div class="check">${items.map(render).join('')}</div>` : '<p class="ok">None</p>'}`;
   const sigs = C.signatureChanges.filter(s => s.callersOutsidePr.length);
   const changedSyms = D.nodes.filter(n => n.change && n.kind !== 'file' && !n.test);
+  if (isCodebase()) {
+    const files = D.nodes.filter(n => n.kind === 'file'), mods = [...M.nodes.values()];
+    const els = D.model ? [...(D.model.mechanisms || []), ...(D.model.entities || [])].length : 0;
+    out.innerHTML = `
+    <h2>${esc(title())}</h2>
+    <p class="path">${esc(baseOf(D.root))}</p>
+    <div class="stats">
+      <div><b>${files.filter(f => !f.test).length}</b><span>files</span></div>
+      <div><b>${D.nodes.filter(n => n.kind !== 'file' && !n.test).length}</b><span>symbols</span></div>
+      <div><b>${mods.length}</b><span>${mods.length === 1 ? 'module' : 'modules'}</span></div>
+      <div><b>${files.filter(f => f.test).length}</b><span>test files</span></div>
+      ${els ? `<div><b>${els}</b><span>mechanisms</span></div>` : ''}
+    </div>
+    <p class="foot">The whole codebase, with no change to review. Open a folder in the map, or search for any symbol. References are exact (resolved by the TypeScript compiler). Arrows are imports between files and folders, and <code>@Module</code> imports between the folders of two modules; dotted ones are type-only. ${isMac ? '⌘-click' : 'Alt-click'} a box or link to open it in a second sidebar next to this one; drag a sidebar's left border to resize it.</p>`;
+    return;
+  }
   out.innerHTML = `
     <h2>${esc(title())}</h2>
     <p class="path">${esc(D.root)}</p>
@@ -2085,7 +2101,7 @@ function renderMechanisms() {
   const row = e => `<button class="row" data-mech="${esc(e.id)}"><span class="main"><code>${esc(e.id)}</code> ${ud ? mpill(e.status) : ''} ${e.diff ? mpill(e.diff.status) : ''}</span><span class="sub">${esc(e.kind)}${e.f.responsibility || e.f.holds ? ' · ' + esc(clip(e.f.responsibility || e.f.holds, 80)) : ''}</span></button>`;
   const DL = D.designLink, c = DL?.counts;
   out.innerHTML = `${panelTop()}
-    <h2>Mechanisms</h2><p class="path">${esc(D.root)}</p>
+    <h2>Mechanisms</h2><p class="path">${esc(baseOf(D.root))}</p>
     <div class="stats">
       <div><b>${els.filter(e => e.kind === 'mechanic').length}</b><span>mechanics</span></div>
       <div><b>${els.filter(e => e.kind === 'entity').length}</b><span>${els.filter(e => e.kind === 'entity').length === 1 ? 'entity' : 'entities'}</span></div>
@@ -2113,7 +2129,7 @@ function renderMechanism(id) {
   const diffs = ud && e.status === 'differs' ? e.link.differences || [] : [];
   const x = e.diff;
   const prBlock = x ? `<h3>In this PR ${mpill(x.status)}</h3>
-    <p class="note"><span class="n-a">+${x.counts.added}</span> <span class="n-d">−${x.counts.removed}</span> · ${x.counts.modified} modified symbol${x.counts.modified === 1 ? '' : 's'}${x.status === 'added' ? ' · new to the model' : x.status === 'removed' ? ' · no longer tagged anywhere' : ''}</p>
+    <p class="note">Symbols: ${[['added', 'n-a'], ['modified', ''], ['removed', 'n-d']].filter(([k]) => x.counts[k]).map(([k, c]) => `<span class="${c}">${x.counts[k]} ${k}</span>`).join(' · ') || 'none changed'}${x.status === 'added' ? ' · new to the model' : x.status === 'removed' ? ' · no longer tagged anywhere' : ''}</p>
     ${(x.fields || []).map(k => `<div class="mvs"><b>${esc(FIELD_NAMES[k] || k)} changed</b><div class="l"><span>Before</span><span>${fieldVal(x.previous?.[k])}</span><span>Now</span><span>${fieldVal(k === 'kind' ? e.kind : f[k])}</span></div></div>`).join('')}
     ${x.symbols ? ['added', 'modified', 'removed'].filter(k => x.symbols[k].length).map(k => `<p class="mfile">${k}</p><div class="refs">${x.symbols[k].map(s => k === 'removed' ? `<button disabled>${esc(short(s))} <small>removed</small></button>` : mechSymBtn(s, id)).join('')}</div>`).join('') : ''}
     ${x.retaggedIn?.length ? `<p class="mfile">moved in from another element</p><div class="refs">${x.retaggedIn.map(s => mechSymBtn(s, id)).join('')}</div>` : ''}
@@ -2745,8 +2761,12 @@ $('#q').addEventListener('keydown', e => {
 });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#results').hidden = true; });
 
+/** A base index on its own: the whole codebase, with no PR to review. */
+const isCodebase = () => D.kind === 'base' || !D.pr;
+
 function title() {
   const pr = D.pr || {};
+  if (isCodebase()) return 'Codebase';
   return pr.title ? pr.title : pr.baseRef ? `Changes against ${pr.baseRef}` : 'Pull request';
 }
 

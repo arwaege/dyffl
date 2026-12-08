@@ -303,7 +303,7 @@ Ids in a design (element `id`, `dependsOn`, rule `appliesTo`, question `affects`
 }
 ```
 
-dyffle reads `dyffle.design.json` at the root, or the file given with `--design <file>`, on `index`, `merge`, `pr`, `serve`, `html`, `watch` and `model`. `merge` keeps the base index's design when none is given, and `rebase` keeps it. An index with a design carries `design` (the design as read) and `designLink`, which `dyffle model` prints under `"design"`:
+dyffle reads `dyffle.design.json` at the root, or the file given with `--design <file>`, on `index`, `merge`, `pr`, `serve`, `html`, `watch` and `model`. `merge` keeps the base index's design when none is given, and `rebase` keeps it. `watch` reads the design once, at startup: restart it to pick up an edited design. An index with a design carries `design` (the design as read) and `designLink`, which `dyffle model` prints under `"design"`:
 
 ```jsonc
 "design": {
