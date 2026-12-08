@@ -492,8 +492,8 @@ export interface DesignLinkElement {
 }
 
 /**
- * Something `dyffle model check` reports. Errors: unknown-id, conflict, several-ids and
- * unknown-dependency (a dependency in neither the code nor the design). Warnings: differs, untracked,
+ * Something `dyffle model check` reports. Errors: conflict and several-ids. Warnings: unknown-id,
+ * unknown-dependency (a dependency in neither the code nor the design), differs, untracked,
  * undeclared-dependency, unused-dependency, unknown-reference (a design id, rule or question naming an id
  * in neither side) and planned-dependency (code depending on an id the design plans but nobody tagged yet).
  */

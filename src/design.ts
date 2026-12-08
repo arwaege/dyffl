@@ -193,12 +193,13 @@ export function designLinkWithoutSymbols(link: DesignLink): DesignLink {
   return { ...link, mechanisms: link.mechanisms.map(strip), entities: link.entities.map(strip) };
 }
 
-const ERROR_TYPES = new Set<ModelProblem['type']>(['unknown-id', 'conflict', 'several-ids', 'unknown-dependency']);
+/** Only these block: two homes for one id, or two ids on one declaration. An unknown id or dependency is work in progress (a tag can land before its home). */
+const ERROR_TYPES = new Set<ModelProblem['type']>(['conflict', 'several-ids']);
 
 /**
- * What `dyffle model check` reports: the model's warnings (unknown ids, conflicts, several ids and
- * unknown dependencies are errors), undeclared and unused dependencies, and with a design the ids that
- * differ or are untracked and references to ids in neither side (warnings). Errors first.
+ * What `dyffle model check` reports: the model's warnings (conflicts and several ids are errors; unknown
+ * ids and unknown dependencies are warnings), undeclared and unused dependencies, and with a design the
+ * ids that differ or are untracked and references to ids in neither side (warnings). Errors first.
  */
 export function modelCheck(model: Model, design?: Design): ModelCheck {
   const problems: ModelProblem[] = [];

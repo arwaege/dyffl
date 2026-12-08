@@ -73,8 +73,8 @@ Commands
             differ) or untracked, plus undeclared and unused dependencies.
   model check
             The model's problems, one per line (--json for JSON). Errors,
-            which make it exit 1: unknown ids, conflicts, several ids on one
-            declaration, dependencies in neither code nor design. Warnings:
+            which make it exit 1: conflicts, several ids on one declaration.
+            Warnings: unknown ids, dependencies in neither code nor design,
             differs, untracked, undeclared and unused dependencies, design
             references to unknown ids.
 

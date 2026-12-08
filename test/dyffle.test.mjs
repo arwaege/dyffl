@@ -1202,7 +1202,7 @@ describe('model', () => {
       [
         ['error', 'several-ids', 'reporting'],
         ['error', 'conflict', 'user'],
-        ['error', 'unknown-id', 'report-api'],
+        ['warning', 'unknown-id', 'report-api'],
         ['warning', 'planned-dependency', 'reporting'],
         ['warning', 'undeclared-dependency', 'report-api'],
         ['warning', 'unused-dependency', 'reporting'],
@@ -1212,9 +1212,9 @@ describe('model', () => {
         ['warning', 'unknown-reference', 'r1'],
       ],
     );
-    assert.equal(check.errors, 3);
-    // Without the design, the dependency on user-directory is unknown: an error.
-    assert.deepEqual(modelCheck(base.model).problems.filter((p) => p.type === 'unknown-dependency').map((p) => p.severity), ['error']);
+    assert.equal(check.errors, 2);
+    // Without the design, the dependency on user-directory is unknown: a warning, like an unknown id.
+    assert.deepEqual(modelCheck(base.model).problems.filter((p) => p.type === 'unknown-dependency').map((p) => p.severity), ['warning']);
 
     const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
     const file = join(dir, 'base.json');
@@ -1224,7 +1224,7 @@ describe('model', () => {
     assert.equal(r.status, 1);
     assert.match(r.stdout, /^error   several-ids/);
     assert.match(r.stdout, /warning differs +"report-labels" differs from the design in responsibility\./);
-    assert.match(r.stdout, /3 errors, 7 warnings\n$/);
+    assert.match(r.stdout, /2 errors, 8 warnings\n$/);
     assert.deepEqual(JSON.parse(run('check', file, '--design', designFile, '--json').stdout), check);
     // dyffle.design.json at the root is picked up by itself, and dyffle model adds "design".
     cpSync(designFile, join(dir, 'dyffle.design.json'));

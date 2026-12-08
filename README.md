@@ -327,8 +327,9 @@ dyffle reads `dyffle.design.json` at the root, or the file given with `--design 
 
 | Severity | Type | |
 | --- | --- | --- |
-| error | `unknown-id`, `conflict`, `several-ids` | as in the model's warnings above |
-| error | `unknown-dependency` | a `@dependsOn` id in neither the code nor the design |
+| error | `conflict`, `several-ids` | as in the model's warnings above |
+| warning | `unknown-id` | as in the model's warnings above: a tag can land before its home, so it doesn't block |
+| warning | `unknown-dependency` | a `@dependsOn` id in neither the code nor the design |
 | warning | `planned-dependency` | a `@dependsOn` id the design plans but no code is tagged with yet |
 | warning | `undeclared-dependency`, `unused-dependency` | the code's uses against its `@dependsOn` |
 | warning | `differs`, `untracked` | statuses against the design |
