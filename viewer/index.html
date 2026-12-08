@@ -517,6 +517,7 @@ button.lensline:hover{border-color:var(--accent)}
       <label class="toggle" id="layersWrap" hidden><input type="checkbox" id="showLayers"> Functions in layers</label>
       <label class="toggle" title="The structural model: one box per @mechanic and @entity, with their dependencies"><input type="checkbox" id="showLens"> Mechanisms</label>
       <label class="toggle" id="designWrap" hidden title="The planned design: planned elements, design-only links and differences"><input type="checkbox" id="showDesign" checked> Design overlay</label>
+      <label class="toggle" id="foldWrap" hidden title="Untracked elements (tagged in the code, not in the design) in one box"><input type="checkbox" id="foldUntracked" checked> Fold untracked</label>
       <div class="legend lensonly" aria-label="Legend of the mechanisms lens">
         <span><i style="border:1.5px solid var(--stroke)"></i>Mechanic</span>
         <span><i style="border:1.5px solid var(--stroke);border-radius:50%;background:var(--surface-2)"></i>Entity</span>
@@ -1035,6 +1036,7 @@ function renderGraph() {
   hoverMod = null;
   $('#layersWrap').hidden = !moduleAt(folder);
   $('#designWrap').hidden = !D.designLink;
+  $('#foldWrap').hidden = true;
   if (lensOn) return renderMechMap();
   if (layerModule()) return renderLayers(layerModule());
   const G = graph();
@@ -1199,7 +1201,7 @@ function renderLayers(mod) {
 // entity in columns by dependency depth (what depends on others on the left), with declared and used
 // dependencies as links. Code is one click away: mechanism → its symbols → source or diff.
 let MD = null;
-const MH = 96, UNTRACKED_FOLD = 4;
+const MH = 96, UNTRACKED_FOLD = 4, MUG = 64, MVG = 28;
 function mechData() {
   if (MD && MD.D === D) return MD;
   const els = new Map(), symMech = new Map();
@@ -1256,8 +1258,10 @@ const DEP_WORD = { ok: 'declared and used', und: 'used, not declared in dependsO
 function mechVisible() {
   const md = mechData(), sel = lensSel(), ud = useDesign();
   const ids = [...md.els.values()].filter(e => e.code || e.removed || (ud && e.design)).map(e => e.id);
-  const fold = ud && !untrackedOpen ? ids.filter(id => { const e = md.els.get(id); return e.status === 'untracked' && !e.diff && id !== sel; }) : [];
-  if (fold.length < UNTRACKED_FOLD) return { ids, folded: [] };
+  const fold = ud ? ids.filter(id => { const e = md.els.get(id); return e.status === 'untracked' && !e.diff && id !== sel; }) : [];
+  $('#foldWrap').hidden = fold.length < UNTRACKED_FOLD;
+  $('#foldUntracked').checked = !untrackedOpen;
+  if (fold.length < UNTRACKED_FOLD || untrackedOpen) return { ids, folded: [] };
   const f = new Set(fold);
   return { ids: ids.filter(id => !f.has(id)), folded: fold };
 }
@@ -1302,35 +1306,53 @@ export class UnitConverter { … }</pre>
     col.sort((a, b) => kindRank(a) - kindRank(b) || score(a) - score(b) || a.localeCompare(b));
     col.forEach((id, i) => row.set(id, i));
   });
-  const colH = c => c.length * (MH + RG) - RG, fullH = Math.max(MH, ...cols.map(c => c ? colH(c) : 0));
-  const pos = new Map(), col = new Map();
-  cols.forEach((c, ci) => { if (!c) return; let y = PAD + (fullH - colH(c)) / 2; c.forEach(id => { pos.set(id, { x: PAD + ci * (W + CG), y, h: MH }); col.set(id, ci); y += MH + RG; }); });
-  let width = PAD * 2 + cols.length * (W + CG) - CG, height = PAD * 2 + fullH + 30;
+  // Laid out along u (depth) and v (across a column). Columns run left to right, or become rows from
+  // top to bottom when that fits the canvas at a larger size: a deep, narrow model reads better so.
+  const nC = cols.length, maxN = Math.max(1, ...cols.map(c => c ? c.length : 0)), cvs = $('#canvas');
+  const fitOf = (w, h) => Math.min((cvs.clientWidth || 1000) / w, (cvs.clientHeight || 700) / h);
+  const down = fitOf(PAD * 2 + maxN * (W + MVG) - MVG, PAD * 2 + nC * (MH + MUG) - MUG + 30) > 1.15 * fitOf(PAD * 2 + nC * (W + CG) - CG, PAD * 2 + maxN * (MH + RG) - RG + 30);
+  const BU = down ? MH : W, BV = down ? W : MH, GU = down ? MUG : CG, GV = down ? MVG : RG;
+  const pt = (u, v) => down ? `${v},${u}` : `${u},${v}`;
+  const colH = c => c.length * (BV + GV) - GV, fullH = Math.max(BV, ...cols.map(c => c ? colH(c) : 0));
+  const pos = new Map(), uv = new Map(), col = new Map();
+  cols.forEach((c, ci) => {
+    if (!c) return;
+    let v = PAD + (fullH - colH(c)) / 2;
+    c.forEach(id => { const u = PAD + ci * (BU + GU); uv.set(id, { u, v }); pos.set(id, down ? { x: v, y: u, h: MH } : { x: u, y: v, h: MH }); col.set(id, ci); v += BV + GV; });
+  });
+  let extU = PAD * 2 + nC * (BU + GU) - GU, extV = PAD * 2 + fullH + 30;
   const sel = lensSel(), near = sel && set.has(sel) ? new Set([sel, ...edges.filter(e => e.from === sel).map(e => e.to), ...edges.filter(e => e.to === sel).map(e => e.from)]) : null;
-  const op = new Map(), ip = new Map();
-  const spread = (list, map) => { const k = list.length; list.forEach((e, i) => map.set(e, k < 2 ? 0 : (i - (k - 1) / 2) * Math.min(12, 44 / (k - 1)))); };
+  const op = new Map(), ip = new Map(), gap = Math.min(down ? 24 : 12, BV * 0.46);
+  const spread = (list, map) => { const k = list.length; list.forEach((e, i) => map.set(e, k < 2 ? 0 : (i - (k - 1) / 2) * Math.min(gap, BV * 0.46 / (k - 1)))); };
   for (const id of ids) {
-    spread(edges.filter(e => e.from === id).sort((a, b) => pos.get(a.to).y - pos.get(b.to).y), op);
-    spread(edges.filter(e => e.to === id).sort((a, b) => pos.get(a.from).y - pos.get(b.from).y), ip);
+    spread(edges.filter(e => e.from === id).sort((a, b) => uv.get(a.to).v - uv.get(b.to).v), op);
+    spread(edges.filter(e => e.to === id).sort((a, b) => uv.get(a.from).v - uv.get(b.from).v), ip);
   }
-  // A link that skips columns runs in a lane under the boxes it passes.
-  const bottom = cols.map(c => c ? Math.max(...c.map(id => pos.get(id).y + MH)) : PAD);
-  let eh = '', lanes = 0;
+  // A link that skips columns runs in a lane beside the boxes it passes (under them, or right of the
+  // rows). Links over columns that don't overlap share a lane, so the lanes stay few.
+  const bottom = cols.map(c => c ? Math.max(...c.map(id => uv.get(id).v + BV)) : PAD), lanes = [];
+  const laneOf = (ca, cb) => {
+    let i = lanes.findIndex(l => l.every(([a, b]) => b <= ca || cb <= a));
+    if (i < 0) lanes.push([]), i = lanes.length - 1;
+    lanes[i].push([ca, cb]);
+    return i;
+  };
+  let eh = '';
   for (const e of edges) {
-    const a = pos.get(e.from), b = pos.get(e.to), ca = col.get(e.from), cb = col.get(e.to);
-    const x1 = a.x + W, y1 = a.y + MH / 2 + op.get(e), x2 = b.x - 6, y2 = b.y + MH / 2 + ip.get(e);
+    const a = uv.get(e.from), b = uv.get(e.to), ca = col.get(e.from), cb = col.get(e.to);
+    const u1 = a.u + BU, v1 = a.v + BV / 2 + op.get(e), u2 = b.u - 6, v2 = b.v + BV / 2 + ip.get(e);
     let d;
     if (cb === ca + 1) {
-      const dx = (x2 - x1) / 2;
-      d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+      const du = (u2 - u1) / 2;
+      d = `M${pt(u1, v1)} C${pt(u1 + du, v1)} ${pt(u2 - du, v2)} ${pt(u2, v2)}`;
     } else if (cb > ca + 1) {
-      const ly = Math.max(...bottom.slice(ca + 1, cb)) + 22 + 12 * lanes++, gs = x1 + CG / 2, ge = b.x - CG / 2, k = CG * 0.42;
-      height = Math.max(height, ly + PAD);
-      d = `M${x1},${y1} C${x1 + k},${y1} ${gs - 4},${ly} ${gs + 14},${ly} L${ge - 14},${ly} C${ge + 4},${ly} ${x2 - k},${y2} ${x2},${y2}`;
+      const lv = Math.max(...bottom.slice(ca + 1, cb)) + 22 + 12 * laneOf(ca, cb), gs = u1 + GU / 2, ge = b.u - GU / 2, k = GU * 0.42;
+      extV = Math.max(extV, lv + PAD);
+      d = `M${pt(u1, v1)} C${pt(u1 + k, v1)} ${pt(gs - 4, lv)} ${pt(gs + 14, lv)} L${pt(ge - 14, lv)} C${pt(ge + 4, lv)} ${pt(u2 - k, v2)} ${pt(u2, v2)}`;
     } else {
-      const bx1 = a.x + W / 2, by1 = a.y + MH, bx2 = b.x + W / 2 + 10, by2 = b.y + MH + 6, lo = Math.max(by1, by2) + 40;
-      height = Math.max(height, lo + PAD);
-      d = `M${bx1},${by1} C${bx1},${lo} ${bx2},${lo} ${bx2},${by2}`;
+      const bu1 = a.u + BU / 2, bv1 = a.v + BV, bu2 = b.u + BU / 2 + 10, bv2 = b.v + BV + 6, lo = Math.max(bv1, bv2) + 40;
+      extV = Math.max(extV, lo + PAD);
+      d = `M${pt(bu1, bv1)} C${pt(bu1, lo)} ${pt(bu2, lo)} ${pt(bu2, bv2)}`;
     }
     const dim = near && !(e.from === sel || e.to === sel);
     const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
@@ -1362,14 +1384,15 @@ export class UnitConverter { … }</pre>
       <text class="meta" x="18" y="84">${meta}</text><title>${esc(`${id}\n${what}`)}</title></g>`;
   }
   boxPos = pos;
-  const vw = Math.max(width, 300);
+  const width = down ? extV : extU, height = down ? extU : extV, vw = Math.max(width, 300);
   const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u']];
   cv.innerHTML = `<svg viewBox="0 0 ${vw} ${height}" width="${vw}" height="${height}" role="img" aria-label="Mechanisms and entities">
     <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
     ${eh}${nh}</svg>`;
   cam.w = vw; cam.h = height;
   const key = `mech|${vw}x${height}`;
-  if (key !== cam.key) { cam.key = key; fitCam(); }
+  // A new layout is fitted; a selected box stays in view (after toggling the design or the fold).
+  if (key !== cam.key) { cam.key = key; fitCam(); if (sel && pos.has(sel)) focusBox(sel); }
   else { clampCam(); applyCam(); }
 }
 /** The lens line on a symbol: its mechanism and status, and the other mechanisms its code calls into. */
@@ -2512,7 +2535,11 @@ function go(next, push = true) {
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 const sideClick = e => isMac ? e.metaKey : e.altKey;
 let side = null;
-const refit = () => { if (cam.fitted) fitCam(); else { clampCam(); applyCam(); } };
+/** After the map changed size: fit it again, or keep the selected box in the middle. */
+const refit = () => {
+  const k = lensOn ? lensSel() : selected;
+  if (cam.fitted) fitCam(); else if (k && boxPos.has(k)) focusBox(k); else { clampCam(); applyCam(); }
+};
 function openSide(v) {
   side = v;
   renderView(v, $('#pin2'));
@@ -2693,6 +2720,7 @@ $('#showDesign').addEventListener('change', e => {
   renderView(view, $('#pin'));
   if (side) renderView(side, $('#pin2'));
 });
+$('#foldUntracked').addEventListener('change', e => { untrackedOpen = !e.target.checked; renderGraph(); });
 $('#showTests').addEventListener('change', e => { showTests = e.target.checked; build(); go(view, false); if (side) renderView(side, $('#pin2')); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || document.activeElement === $('#q') || e.target.closest?.('textarea')) return;
