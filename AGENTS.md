@@ -31,8 +31,11 @@ Every file has one concern. The layers below only import from the layers above t
 | | `symbols.ts` | Collecting the symbol nodes of one source file. |
 | Analysis | `analyzer.ts` | `Analyzer`: a loaded ts-morph program and per-file analysis (uses, type uses, imports). |
 | | `finalize.ts` | Derived data on an index: module assignment, reverse references. |
+| | `model.ts` | The structural model: `buildModel` from the `@mechanic`/`@entity` tags on an index's nodes, `modelDiff` of two models. Pure, no file I/O. |
+| | `design.ts` | A design overlay: `parseDesign`, `linkDesign` (planned, built, differs, untracked), `attachDesign`, `modelCheck`. Pure, no file I/O. |
 | Indexing | `indexer.ts` | `buildBaseIndex` and `buildOverlay`. |
 | | `merge.ts` | `merge` (overlay onto base, plus all review `checks`), `rebase` (merged → base of the next change), module and file edges, cycles. |
+| | `design-file.ts` | Reading a design overlay from disk: `readDesign`, `findDesign` (`dyffle.design.json` at the root). |
 | Output | `report.ts`, `mermaid.ts` | Markdown report and Mermaid map of a merged index. |
 | | `serve.ts` | The HTTP server for the viewer, and the `LiveSource` interface a live server implements. Knows nothing about git or indexing. |
 | Live | `reviews.ts` | Reviews made in the viewer under `watch`: their format, validation, storage (`ReviewStore`) and the Markdown `dyffle comments` prints. |

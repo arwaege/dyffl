@@ -2,7 +2,8 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { attachDesign, designLinkWithoutSymbols, findDesign, modelCheck, modelCheckText } from './design.js';
+import { attachDesign, designLinkWithoutSymbols, modelCheck, modelCheckText } from './design.js';
+import { findDesign } from './design-file.js';
 import { buildBaseIndex, buildOverlay } from './indexer.js';
 import { LiveSession } from './live.js';
 import { merge } from './merge.js';
