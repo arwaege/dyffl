@@ -12,6 +12,7 @@
   --bg:#E8ECF0; --surface:#F8FAFB; --surface-2:#EEF2F5; --ink:#18202B; --muted:#535D6B; --line:#CBD3DC; --edge:#748397;
   /* Outlines of boxes and controls: at least 3:1 against the canvas and the surfaces. --line is for dividers. */
   --stroke:#7A889B;
+  --shadow:rgba(15,20,30,.2);
   --accent:#3B4FD8; --accent-soft:#E2E6FB;
   --add:#157548; --add-bg:#DCF2E5; --del:#B03731; --del-bg:#F8E0DD; --mod:#905807; --mod-bg:#F5E9D2;
   --kw:#7A3BB8; --str:#1C7267; --dec:#A8530F; --com:#5C6671;
@@ -25,7 +26,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#11151B; --surface:#192029; --surface-2:#202833; --ink:#E3E8EE; --muted:#95A0AE; --line:#2D3744; --edge:#657488; --stroke:#5E738E;
+    --bg:#11151B; --surface:#192029; --surface-2:#202833; --ink:#E3E8EE; --muted:#95A0AE; --line:#2D3744; --edge:#657488; --stroke:#5E738E; --shadow:rgba(0,0,0,.5);
     --accent:#93A1FF; --accent-soft:#252C4F;
     --add:#4FC48C; --add-bg:#16301F; --del:#F08A80; --del-bg:#3A1E1C; --mod:#E2AA4C; --mod-bg:#372A13;
     --kw:#C79BFF; --str:#6DD3C2; --dec:#F0A963; --com:#8B94A0;
@@ -35,7 +36,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#11151B; --surface:#192029; --surface-2:#202833; --ink:#E3E8EE; --muted:#95A0AE; --line:#2D3744; --edge:#657488; --stroke:#5E738E;
+  --bg:#11151B; --surface:#192029; --surface-2:#202833; --ink:#E3E8EE; --muted:#95A0AE; --line:#2D3744; --edge:#657488; --stroke:#5E738E; --shadow:rgba(0,0,0,.5);
   --accent:#93A1FF; --accent-soft:#252C4F;
   --add:#4FC48C; --add-bg:#16301F; --del:#F08A80; --del-bg:#3A1E1C; --mod:#E2AA4C; --mod-bg:#372A13;
   --kw:#C79BFF; --str:#6DD3C2; --dec:#F0A963; --com:#8B94A0;
@@ -77,8 +78,8 @@ main{--w1:500px;--w2:440px;flex:1;min-height:0;display:grid;grid-template-column
 .toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .canvas{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
 .canvas.panning{cursor:grabbing}
-.canvas.glide svg{transition:transform .35s ease}
-@media (prefers-reduced-motion: reduce){.canvas.glide svg{transition:none}}
+.canvas.glide svg,.canvas.glide .mhl{transition:transform .35s ease}
+@media (prefers-reduced-motion: reduce){.canvas.glide svg,.canvas.glide .mhl{transition:none}}
 .canvas svg{display:block;position:absolute;left:0;top:0;transform-origin:0 0}
 .opts{display:contents}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;padding:0 9px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -471,6 +472,54 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .edge.m-unused{stroke:var(--muted);stroke-dasharray:2 4}
 .edge.m-design{stroke:var(--accent);stroke-dasharray:6 4}
 .node.mech .meta .t{fill:var(--mod)}
+.node.mech .mchip rect{fill:none;stroke:var(--line)} .node.mech .mchip text{font:11px var(--sans);fill:var(--muted)}
+.node.mech .mchip.w rect{stroke:var(--mod)} .node.mech .mchip.w text{fill:var(--mod)}
+/* The overlay of an open mechanism: the map dims, the box opens into its symbols over it, the boxes it talks to open their rows that take part, and links run symbol to symbol. */
+.mov .mscrim{fill:var(--bg);opacity:.8;cursor:zoom-out}
+.mfl{cursor:pointer}
+.mfl rect.box{fill:var(--surface);stroke:color-mix(in srgb,var(--accent) 55%,var(--line));stroke-width:1;filter:drop-shadow(0 6px 12px var(--shadow))}
+.mfl.open rect.box{stroke:var(--accent);stroke-width:2}
+.mfl.ent rect.box{fill:var(--surface-2)}
+.mfl.out rect.box{stroke-dasharray:4 3}
+.mfl .kd,.mfl .sec{font:600 10px var(--sans);letter-spacing:.06em;fill:var(--muted)}
+.mfl .nm{font:600 14px var(--sans);fill:var(--ink)}
+.mfl .fs{font:11.5px var(--sans);fill:var(--muted)} .mfl .fs.w{fill:var(--mod)}
+.mfl .mrow .hit{fill:transparent}
+.mfl .mrow:hover .hit,.mfl .mrow:focus-visible .hit{fill:var(--accent-soft)}
+.mfl .mrow .n{font:11.5px var(--mono);fill:var(--ink)} .mfl .mrow.quiet .n{fill:var(--muted)}
+.mfl .mrow .c{font:11px var(--sans);fill:var(--muted)} .mfl .mrow .c .o{fill:var(--accent)}
+.mfl .mx rect{fill:var(--surface);stroke:var(--line)} .mfl .mx:hover rect{stroke:var(--muted)}
+.mfl .mx text{font:15px var(--sans);fill:var(--muted)}
+.mlink{fill:none;stroke:var(--accent);stroke-width:1.6;opacity:.85;pointer-events:none}
+.mlink.in{stroke-dasharray:5 3} .mlink.und{stroke:var(--mod)}
+.mov.focus .mlink{opacity:.15} .mov.focus .mlink.hot{opacity:1;stroke-width:2.6}
+.mfl .mrow.hot .hit,.mfl .mrow.pin .hit{fill:var(--accent-soft)} .mfl .mrow.pin .hit{stroke:var(--accent)}
+.mfl .mrow.gone .n{text-decoration:line-through;fill:var(--muted)}
+.mfl .kd .chg{fill:var(--mod)}
+.mrow .pb{font:600 11px var(--sans)} .mrow .pb.added{fill:var(--add);color:var(--add)} .mrow .pb.removed{fill:var(--del);color:var(--del)} .mrow .pb.modified,.mrow .pb.renamed{fill:var(--mod);color:var(--mod)}
+.mmore{cursor:pointer} .mmore .hit{fill:transparent} .mmore:hover .hit,.mmore:focus-visible .hit{fill:var(--accent-soft)}
+.mmore .mm{font:500 11.5px var(--sans);fill:var(--accent)} .mmore .c{font:11px var(--sans);fill:var(--muted)}
+/* The HTML layer of an open mechanism (filters, scrolling lists) moves with the map; the card stays at screen size. */
+.mhl{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
+.mhl>*{position:absolute;pointer-events:auto;box-sizing:border-box}
+.mflt{height:22px;font:12px var(--sans);padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.mscroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mscroll .mrow{position:relative;display:flex;align-items:center;gap:6px;height:20px;padding:0 10px 0 17px;font:11.5px var(--mono);color:var(--ink);cursor:pointer}
+.mscroll .mrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mscroll .mrow .c{font:11px var(--sans);color:var(--muted);white-space:nowrap} .mscroll .mrow .o{color:var(--accent)}
+.mscroll .mrow:hover,.mscroll .mrow.hot,.mscroll .mrow.pin{background:var(--accent-soft)} .mscroll .mrow.pin{box-shadow:inset 3px 0 0 var(--accent)}
+.mscroll .mrow.quiet .n{color:var(--muted)} .mscroll .mrow.gone .n{text-decoration:line-through;color:var(--muted)}
+.mscroll .pb{position:absolute;left:3px;width:12px;text-align:center}
+.mcard{position:absolute;z-index:6;width:min(320px,calc(100% - 16px));max-height:60%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px var(--shadow);padding:10px 12px;font:12.5px var(--sans);color:var(--ink);cursor:default}
+.mcard .mch b{display:block;font:600 13px var(--mono);overflow-wrap:anywhere}
+.mcard .sub{color:var(--muted);font-size:11.5px}
+.mcard .lb{font:600 10px var(--sans);letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin:9px 0 3px}
+.mcard .nt{color:var(--muted);font-size:11px;margin:4px 0 0;line-height:1.4}
+.mcard .pr-added{color:var(--add)} .mcard .pr-removed{color:var(--del)} .mcard .pr-modified,.mcard .pr-renamed{color:var(--mod)}
+.mloc{display:flex;gap:8px;justify-content:space-between;align-items:baseline;width:calc(100% + 8px);text-align:left;background:none;border:0;padding:2px 4px;margin:0 -4px;border-radius:4px;color:var(--ink);font:inherit;cursor:pointer}
+.mloc:hover,.mloc:focus-visible{background:var(--accent-soft)}
+.mloc .w{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mloc .w.u{color:var(--mod)}
+.mloc .f{font:11.5px var(--mono);color:var(--accent);white-space:nowrap}
 .stagebar .lensonly,.stagebar.lens .fmap{display:none !important}
 .stagebar.lens .lensonly{display:flex !important}
 .mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)}
@@ -597,7 +646,11 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let D, byId, modById, fileByPath, nodesByFile, M, FG, folder = '', projectRoot = '';
 let selected = null, showAll = false, showLinks = false, showCycles = false, showTests = false, showLayers = false, history = [];
 let lensOn = false, showDesign = true, untrackedOpen = false;
-/** Layouts of the mechanisms lens: entities in their own rows or mixed in, curved or metro links, and whether links from mechanics to entities place the boxes (logic: no) and show always or on hover. */
+/** The mechanism opened over the lens map: its symbols and the links to the code it talks to. */
+let mechOpen = null, mechShown = null, mechFresh = false;
+/** The row whose hover card shows, the row whose card is pinned, and the hover delay's timer. */
+let mechCardKey = null, mechPin = null, mechCardT = 0;
+
 /* ---------- Model ---------- */
 function build() {
   byId = new Map(D.nodes.map(n => [n.id, n]));
@@ -1229,7 +1282,7 @@ function renderLayers(mod) {
 // entity in columns by dependency depth (what depends on others on the left), with declared and used
 // dependencies as links. Code is one click away: mechanism → its symbols → source or diff.
 let MD = null;
-const MH = 112, UNTRACKED_FOLD = 4, MUG = 84, MVG = 56, MRG = 40;
+const MH = 134, UNTRACKED_FOLD = 4;
 function mechData() {
   if (MD && MD.D === D) return MD;
   const els = new Map(), symMech = new Map();
@@ -1289,8 +1342,8 @@ function mechOf(id) {
   }
   return null;
 }
-/** The mechanism the lens marks: the one open in the panel, or the one of the open symbol. */
-const lensSel = () => view.type === 'mechanism' ? view.id : view.type === 'symbol' ? mechOf(view.id) : null;
+/** The mechanism the lens marks: the one open in the panel, or the one of the open symbol (the open overlay's while one is open). */
+const lensSel = () => view.type === 'mechanism' ? view.id : view.type === 'symbol' ? (mechOpen || mechOf(view.id)) : null;
 /**
  * Links between elements. ok: declared in dependsOn and used by the code. und: used, not declared.
  * unused: declared, the code never uses it. design: only the design has it (from or to planned code,
@@ -1392,19 +1445,223 @@ function finishMech({ cv, md, ud, pos, eh, sel, near, folded, width, height }) {
       <text class="nm" x="18" y="45">${esc(clip(id, 26))}</text>
       ${shapeLine(e)}
       <text class="rs" x="18" y="82">${esc(clip(what, 34))}</text>
-      <text class="meta" x="18" y="101">${meta}</text><title>${esc(`${id}\n${e.shape?.text || ''}\n${what}`)}</title></g>`;
+      <text class="meta" x="18" y="101">${meta}</text>${e.code ? mechChipSvg(id) : ''}<title>${esc(`${id}\n${e.shape?.text || ''}\n${what}`)}</title></g>`;
   }
   boxPos = pos;
+  if (mechOpen && !(pos.has(mechOpen) && md.els.get(mechOpen)?.code)) mechOpen = null;
+  // Another mechanism opened: its filters, expanded sections and pinned card start afresh.
+  if (mechOpen !== mechShown) { mechShown = mechOpen; mechFresh = !!mechOpen; mechUi = { exp: new Set(), flt: new Map() }; mechPin = null; }
+  mechCardKey = null; MO = null;
+  const ov = mechOpen ? mechOverlay(mechOpen, pos, new Set(folded)) : null;
   const vw = Math.max(width, 300);
+  // The overlay may reach past the map; the map grows for it, but keeps its fit (cam.key).
+  const allW = Math.max(vw, ov?.right || 0), allH = Math.max(height, ov?.bottom || 0);
   const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u']];
-  cv.innerHTML = `<svg viewBox="0 0 ${vw} ${height}" width="${vw}" height="${height}" role="img" aria-label="Mechanisms and entities" class="mlens">
+  cv.innerHTML = `<svg viewBox="0 0 ${allW} ${allH}" width="${allW}" height="${allH}" role="img" aria-label="Mechanisms and entities" class="mlens"${ov ? ' style="overflow:visible"' : ''}>
     <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
-    ${eh}${nh}</svg>`;
-  cam.w = vw; cam.h = height;
+    ${eh}${nh}${ov ? ov.html : ''}</svg>${ov ? `<div class="mhl">${ov.layer}</div>` : ''}`;
+  cam.w = allW; cam.h = allH;
   const key = `mech|${vw}x${height}`;
   // A new layout is fitted; a selected box stays in view (after toggling the design or the fold).
   if (key !== cam.key) { cam.key = key; fitCam(); if (sel && pos.has(sel)) focusBox(sel); }
   else { clampCam(); applyCam(); }
+  if (mechPin) { if (mechRowEl(mechPin)) showMechCard(mechPin); else mechPin = null; }
+}
+/**
+ * What a mechanism's code reaches outside it, symbol to symbol. out: its symbols' uses of other
+ * elements' symbols (und when that element is not in its dependsOn). in: outside symbols that use
+ * its own, its implementations (mech is null for untagged code). Tests are left out.
+ */
+function mechLinks(id) {
+  const md = mechData();
+  md.links ||= new Map();
+  if (md.links.has(id)) return md.links.get(id);
+  const own = new Set(md.els.get(id)?.code?.symbols || []), decl = new Set(md.els.get(id)?.code?.dependsOn || []);
+  const out = [], inn = [], seen = new Set();
+  const add = (list, l) => { const k = l.from + '>' + l.to; if (!seen.has(k)) { seen.add(k); list.push(l); } };
+  for (const s of own) {
+    const n = byId.get(s);
+    if (!n || n.test) continue;
+    for (const u of n.uses) {
+      const t = mechOf(u);
+      if (t && t !== id && md.els.has(t) && byId.has(u)) add(out, { from: s, to: u, mech: t, und: !decl.has(t) });
+    }
+    for (const r of n.references) {
+      const c = byId.get(r), m = c && !c.test && !own.has(r) ? mechOf(r) : id;
+      if (m === id) continue;
+      const known = m && md.els.has(m) ? m : null;
+      add(inn, { from: r, to: s, mech: known, und: !!known && !(md.els.get(known).code?.dependsOn || []).includes(id) });
+    }
+  }
+  const res = { out, in: inn, nOut: new Set(out.map(l => l.to)).size, nIn: new Set(inn.map(l => l.from)).size, und: out.some(l => l.und) };
+  md.links.set(id, res);
+  return res;
+}
+/** The chip on a box: how much it uses outside and how much outside code uses (or injects) it; amber when a use is not in dependsOn. */
+function mechChipSvg(id) {
+  const L = mechLinks(id);
+  const t = L.nOut || L.nIn ? `uses ${L.nOut} outside · used from ${L.nIn}` : 'nothing outside';
+  const tip = [mechChipTitle(L), L.und && `Uses ${[...new Set(L.out.filter(l => l.und).map(l => l.mech))].join(', ')}, not in its dependsOn`].filter(Boolean).join('\n');
+  return `<g class="mchip${L.und ? ' w' : ''}"><rect x="14" y="110" width="${Math.round(t.length * 5.5 + 16)}" height="16" rx="8"/><text x="22" y="122">${esc(t)}</text><title>${esc(tip)}</title></g>`;
+}
+/** What the chip's numbers count: used from includes constructor injections, which are references too. */
+const mechChipTitle = L => `Uses ${plural(L.nOut, 'symbol')} of other elements; ${plural(L.nIn, 'symbol')} outside it uses or injects its code`;
+const MFH = 62, MFS = 20, MFR = 20, MFB = 8, MFF = 28, MCAP = 8, MSCROLL = 12;
+/** The open overlay's row anchors and links (MO), and its filters and expanded sections (mechUi). */
+let MO = null, mechUi = { exp: new Set(), flt: new Map() };
+/**
+ * The overlay of an open mechanism, over the map: a dimmed layer, the open box with its symbols, the
+ * boxes it talks to with only the rows that take part, and the links between those rows (solid: what
+ * it uses, dashed: its callers). Boxes float at their place on the map; one that would overlap
+ * another moves down. Elements folded into the untracked box (folded) go into that box, each row
+ * saying its element, so the links add up to the counts on the chip.
+ */
+function mechOverlay(id, pos, folded = new Set()) {
+  const md = mechData(), L = mechLinks(id), e = md.els.get(id);
+  const line = s => byId.get(s)?.range?.[0] || 0;
+  const label = s => symLabel(s);
+  const uniq = a => [...new Set(a)];
+  const boxes = new Map();
+  const box = (k, init) => { if (!boxes.has(k)) boxes.set(k, { k, sections: [], ...init }); return boxes.get(k); };
+  // The open box: every symbol (files aside), the linked ones first.
+  const nO = s => L.out.filter(l => l.from === s).length, nI = s => L.in.filter(l => l.to === s).length;
+  const syms = (e.code.symbols || []).filter(s => byId.get(s) && byId.get(s).kind !== 'file' && !byId.get(s).test)
+    .sort((a, b) => (nO(b) + nI(b) > 0) - (nO(a) + nI(a) > 0) || (byId.get(a).file).localeCompare(byId.get(b).file) || line(a) - line(b));
+  const open = box(id, { x: pos.get(id).x, y: pos.get(id).y, open: true, kind: e.kind, sum: mechChipText(L), w: L.und });
+  open.sections.push({ label: 'Methods and functions', rows: syms.map(s => ({ key: 'o:' + s, sym: s, quiet: !nO(s) && !nI(s), right: [nO(s) && ['→' + nO(s), 'o'], nI(s) && ['↦' + nI(s), '']].filter(Boolean) })) });
+  const at = m => pos.get(m) || null;
+  // Folded elements share the fold box; its rows say which element they belong to.
+  const fold = m => folded.has(m) && at('mech:untracked');
+  const boxOf = m => fold(m) ? box('mech:untracked', { x: at('mech:untracked').x, y: at('mech:untracked').y, fold: true }) : box(m, { x: at(m).x, y: at(m).y, kind: md.els.get(m).kind });
+  const sectionOf = (b, label) => { let s = b.sections.find(x => x.label === label); if (!s) b.sections.push(s = { label, rows: [] }); return s; };
+  const rightOf = (s, m) => fold(m) ? [[clip(m, 12), 'el'], [':' + line(s), '']] : [[':' + line(s), '']];
+  for (const t of uniq(L.out.map(l => l.mech))) {
+    if (!at(t) && !fold(t)) continue;
+    const rows = uniq(L.out.filter(l => l.mech === t).map(l => l.to));
+    sectionOf(boxOf(t), `Used by ${id}`).rows.push(...rows.map(s => ({ key: 't:' + s, sym: s, right: rightOf(s, t) })));
+  }
+  const callers = uniq(L.in.map(l => l.mech));
+  for (const c of callers) {
+    const rows = uniq(L.in.filter(l => l.mech === c).map(l => l.from));
+    if (c && !at(c) && !fold(c)) continue;
+    // Untagged callers get a box of their own, left of the open box (or under it in the first column).
+    const b = c ? boxOf(c) : box('mech:outside', { x: Math.max(PAD, pos.get(id).x - W - CG), y: pos.get(id).y, outside: true });
+    sectionOf(b, `Calls into ${id}`).rows.push(...rows.map(s => ({ key: 'c:' + s, sym: s, right: rightOf(s, c) })));
+  }
+  // Sizes. Each section shows at most MCAP rows, the linked ones first, then "+N more", which opens
+  // them all in a list that scrolls; a section with more than MCAP rows also gets a filter.
+  const list = [...boxes.values()];
+  for (const b of list) {
+    let h = MFH;
+    for (const s of b.sections) {
+      s.k = b.k + '|' + s.label;
+      s.q = mechUi.flt.get(s.k) || '';
+      s.shown = s.q ? s.rows.filter(r => label(r.sym).toLowerCase().includes(s.q.toLowerCase())) : s.rows;
+      s.filter = s.rows.length > MCAP;
+      s.mode = s.shown.length <= MCAP ? 'all' : mechUi.exp.has(s.k) ? 'scroll' : 'cap';
+      s.top = h;
+      h += MFS + (s.filter ? MFF : 0) + (s.mode === 'all' ? Math.max(1, s.shown.length) * MFR : s.mode === 'cap' ? (MCAP + 1) * MFR : (Math.min(s.shown.length, MSCROLL) + 1) * MFR);
+    }
+    b.h = h + MFB;
+  }
+  // Push overlapping boxes down; the open box stays where it is.
+  const placed = [];
+  for (const b of [open, ...list.filter(b => b !== open).sort((a, c) => a.y - c.y || a.x - c.x)]) {
+    for (let moved = true, i = 0; moved && i < 200; i++) {
+      moved = false;
+      for (const o of placed) if (b.x < o.x + W && o.x < b.x + W && b.y < o.y + o.h + 12 && o.y < b.y + b.h + 12) { b.y = o.y + o.h + 12; moved = true; }
+    }
+    placed.push(b);
+  }
+  // Row anchors, the boxes' SVG, and the HTML layer for the filters and the scrolling lists. A link to
+  // a row that is not shown ends on the "+N more" row, or on the box's header when the filter hides it.
+  const anchors = new Map();
+  let bh = '', layer = '';
+  const where = s => { const n = byId.get(s); return n ? `${n.file}:${line(s)}` : s; };
+  const rowAttrs = r => { const st = byId.get(r.sym)?.change?.status; return `data-key="${esc(r.key)}" data-sym="${esc(r.sym)}" data-side="1"${mechOf(r.sym) ? ` data-from="${esc(mechOf(r.sym))}"` : ''} tabindex="0" role="button" aria-label="${esc(`${label(r.sym)}, ${where(r.sym)}${st ? ', ' + statusWord(st) + ' in this change' : ''}`)}"`; };
+  const rowCls = r => `mrow${r.quiet ? ' quiet' : ''}${byId.get(r.sym)?.change?.status === 'removed' ? ' gone' : ''}`;
+  const badge = (r, svg, y) => {
+    const st = byId.get(r.sym)?.change?.status;
+    if (!st) return '';
+    const ch = st === 'added' ? '+' : st === 'removed' ? '−' : '~';
+    return svg ? `<text class="pb ${st}" x="9" y="${y + 14}" text-anchor="middle">${ch}</text>` : `<span class="pb ${st}">${ch}</span>`;
+  };
+  for (const b of list) {
+    let rh = '';
+    for (const s of b.sections) {
+      let y = s.top;
+      rh += `<text class="sec" x="18" y="${y + 14}">${esc(clip(s.label.toUpperCase(), 34))}</text>`;
+      y += MFS;
+      if (s.filter) {
+        layer += `<input class="mflt" type="search" data-sec="${esc(s.k)}" value="${esc(s.q)}" placeholder="Filter ${s.rows.length} rows" aria-label="Filter the rows of ${esc(b.outside ? 'untagged code' : b.k)}" style="left:${b.x + 14}px;top:${b.y + y + 3}px;width:${W - 28}px">`;
+        y += MFF;
+      }
+      if (s.mode !== 'scroll') {
+        for (const r of s.mode === 'cap' ? s.shown.slice(0, MCAP) : s.shown) {
+          anchors.set(r.key, { b, y: b.y + y + MFR / 2 });
+          rh += `<g class="${rowCls(r)}" ${rowAttrs(r)}><rect class="hit" x="1" y="${y}" width="${W - 2}" height="${MFR}"/>${badge(r, true, y)}<text class="n" x="18" y="${y + 14}">${esc(clip(label(r.sym), r.right.some(x => x[1] === 'el') ? 15 : 24))}</text><text class="c" x="${W - 10}" y="${y + 14}" text-anchor="end">${r.right.map(([t, c]) => `<tspan${c ? ` class="${c}"` : ''}>${esc(t)}</tspan>`).join(' ')}</text></g>`;
+          y += MFR;
+        }
+        if (!s.shown.length) { rh += `<text class="fs" x="18" y="${y + 14}">${esc(clip(s.q ? `Nothing matches “${s.q}”` : 'No methods or functions', 34))}</text>`; y += MFR; }
+      } else {
+        const h = Math.min(s.shown.length, MSCROLL) * MFR, top = b.y + y;
+        s.shown.forEach((r, i) => anchors.set(r.key, { b, list: { k: s.k, top, h, i } }));
+        layer += `<div class="mscroll" data-sec="${esc(s.k)}" style="left:${b.x + 1}px;top:${top}px;width:${W - 2}px;height:${h}px">${s.shown.map(r => `<div class="${rowCls(r)}" ${rowAttrs(r)}>${badge(r, false)}<span class="n">${esc(label(r.sym))}</span><span class="c">${r.right.map(([t, c]) => `<span${c ? ` class="${c}"` : ''}>${esc(t)}</span>`).join(' ')}</span></div>`).join('')}</div>`;
+        y += h;
+      }
+      if (s.mode !== 'all') {
+        const hidden = s.mode === 'cap' ? s.shown.slice(MCAP) : [], more = { b, y: b.y + y + MFR / 2 };
+        for (const r of hidden) anchors.set(r.key, more);
+        const note = s.mode === 'scroll' ? '' : hidden.some(r => !r.quiet) ? 'incl. linked rows' : '';
+        rh += `<g class="mmore" data-action="mech-more" data-sec="${esc(s.k)}" tabindex="0" role="button"><rect class="hit" x="1" y="${y}" width="${W - 2}" height="${MFR}"/><text class="mm" x="18" y="${y + 14}">${s.mode === 'cap' ? `+${hidden.length} more` : 'Show fewer'}</text><text class="c" x="${W - 10}" y="${y + 14}" text-anchor="end">${note}</text></g>`;
+        y += MFR;
+      }
+      for (const r of s.rows) if (!anchors.has(r.key)) anchors.set(r.key, { b, y: b.y + 30 });
+    }
+    const kd = b.outside ? 'OUTSIDE ANY MECHANISM' : b.fold ? 'NOT IN THE DESIGN' : b.kind === 'entity' ? 'ENTITY' : 'MECHANIC';
+    const fEls = b.fold ? uniq(b.sections.flatMap(s => s.rows.map(r => mechOf(r.sym)))) : [];
+    const nm = b.outside ? 'Untagged code' : b.fold ? `${fEls.length} of ${folded.size} untracked` : b.k;
+    const sum = b.open ? b.sum : b.sections.map(s => `${s.rows.length} ${s.label.startsWith('Used') ? 'used' : 'calling in'}`).join(' · ');
+    // In a PR the open box counts its changed symbols.
+    const nCh = b.open ? b.sections[0].rows.filter(r => byId.get(r.sym)?.change).length : 0;
+    bh += `<g class="mfl${b.open ? ' open' : ''}${b.kind === 'entity' ? ' ent' : ''}${b.outside || b.fold ? ' out' : ''}"${b.outside || b.fold ? '' : ` data-mech="${esc(b.k)}"`} transform="translate(${b.x},${b.y})">${b.fold ? `<title>${esc('Folded, tagged in the code but not in the design:\n' + fEls.join('\n'))}</title>` : ''}
+      <rect class="box" width="${W}" height="${b.h}" rx="${b.kind === 'entity' ? 18 : 10}"/>
+      <text class="kd" x="18" y="18">${kd}${nCh ? `<tspan class="chg"> · ${nCh} CHANGED</tspan>` : ''}</text><text class="nm" x="18" y="38">${esc(clip(nm, 24))}</text>
+      <text class="fs${b.open && b.w ? ' w' : ''}" x="18" y="54">${esc(sum)}${b.open ? `<title>${esc(mechChipTitle(L))}</title>` : ''}</text>
+      ${b.open ? `<g class="mx" data-action="mech-close" role="button" tabindex="0" aria-label="Close"><rect x="${W - 30}" y="8" width="22" height="22" rx="6"/><text x="${W - 19}" y="24" text-anchor="middle">×</text><title>Close (Esc)</title></g>` : ''}
+      ${rh}</g>`;
+  }
+  const links = [...L.out.map(l => ({ l, a: 'o:' + l.from, b: 't:' + l.to, cls: '' })), ...L.in.map(l => ({ l, a: 'c:' + l.from, b: 'o:' + l.to, cls: 'in' }))]
+    .filter(x => anchors.has(x.a) && anchors.has(x.b));
+  const lh = links.map(x => `<path class="mlink ${x.cls}${x.l.und ? ' und' : ''}" data-a="${esc(x.a)}" data-b="${esc(x.b)}" d="${mechPath(anchors.get(x.a), anchors.get(x.b))}" marker-end="url(#${x.l.und ? 'mmw' : 'mma'})"/>`).join('');
+  MO = { anchors, links };
+  const x0 = Math.min(...list.map(b => b.x)), y0 = Math.min(...list.map(b => b.y));
+  const right = Math.max(...list.map(b => b.x + W)) + 80, bottom = Math.max(...list.map(b => b.y + b.h)) + PAD;
+  MO.box = { x0, y0, x1: right - 80 + 24, y1: bottom - PAD + 12 };
+  return { right, bottom, layer, html: `<g class="mov"><rect class="mscrim" data-action="mech-close" x="-5000" y="-5000" width="${right + 10000}" height="${bottom + 10000}"><title>Click to close</title></rect>${lh}${bh}</g>` };
+}
+/** The y of a row anchor; a row in a scrolling list follows its scroll, held to the list's edges. */
+function mechAnchorY(a) {
+  if (!a.list) return a.y;
+  const el = $('#canvas').querySelector(`.mscroll[data-sec="${CSS.escape(a.list.k)}"]`);
+  const y = a.list.top + a.list.i * MFR + MFR / 2 - (el?.scrollTop || 0);
+  return Math.max(a.list.top + 4, Math.min(a.list.top + a.list.h - 4, y));
+}
+/** A link from row to row: out of the right side into the left one, or round the right side when both boxes share a column. */
+function mechPath(a, b) {
+  const ax = a.b.x, bx = b.b.x, ay = mechAnchorY(a), by = mechAnchorY(b);
+  if (bx >= ax + W) { const x1 = ax + W, x2 = bx - 2, d = Math.max(30, (x2 - x1) / 2); return `M${x1},${ay} C${x1 + d},${ay} ${x2 - d},${by} ${x2},${by}`; }
+  if (bx + W <= ax) { const x1 = ax, x2 = bx + W + 2, d = Math.max(30, (x1 - x2) / 2); return `M${x1},${ay} C${x1 - d},${ay} ${x2 + d},${by} ${x2},${by}`; }
+  const x1 = ax + W, x2 = bx + W + 2, k = 50 + Math.min(60, Math.abs(by - ay) / 4);
+  return `M${x1},${ay} C${x1 + k},${ay} ${x2 + k},${by} ${x2},${by}`;
+}
+/** Redraw the links after a scrolling list moved its rows. */
+function mechRelink() {
+  if (!MO) return;
+  for (const p of $('#canvas').querySelectorAll('.mlink')) {
+    const a = MO.anchors.get(p.dataset.a), b = MO.anchors.get(p.dataset.b);
+    if (a && b && (a.list || b.list)) p.setAttribute('d', mechPath(a, b));
+  }
 }
 /* ---------- Mechanisms lens: ELK layout ---------- */
 // ELK (elkjs, inlined by the server) lays the lens out with its layered algorithm: crossing
@@ -1530,6 +1787,7 @@ function shapeLine(e) {
   }
   return `<text class="sh" x="18" y="63">${parts.join('<tspan class="sx"> · </tspan>')}</text>`;
 }
+const mechChipText = L => L.nOut || L.nIn ? `uses ${L.nOut} outside · used from ${L.nIn}` : 'uses nothing outside, not used from outside';
 /** The lens line on a symbol: its mechanism and status, and the other mechanisms its code calls into. */
 function lensLine(n) {
   const md = mechData();
@@ -1561,6 +1819,10 @@ const insets = () => isMobile() ? { top: 52, bottom: 72 } : { top: 0, bottom: 0 
 function applyCam() {
   const cv = $('#canvas'), svg = cv.querySelector('svg');
   if (svg) svg.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
+  // The open mechanism's filters and scrolling lists sit in an HTML layer that moves with the map.
+  const hl = cv.querySelector('.mhl');
+  if (hl) hl.style.transform = svg.style.transform;
+  if (mechCardKey) placeMechCard();
   cv.style.backgroundSize = `${22 * cam.s}px ${22 * cam.s}px`;
   cv.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
 }
@@ -1619,7 +1881,7 @@ function focusBox(id) {
   cv.classList.add('glide');
   applyCam();
   clearTimeout(focusBox.t);
-  focusBox.t = setTimeout(() => cv.classList.remove('glide'), 400);
+  focusBox.t = setTimeout(() => { cv.classList.remove('glide'); if (mechCardKey) placeMechCard(); }, 400);
 }
 function zoomAt(f, px, py) {
   const s = Math.min(MAX_S, Math.max(MIN_S, cam.s * f)), k = s / cam.s;
@@ -1646,6 +1908,8 @@ function panBy(dx, dy) {
   };
   cv.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // The card, the filters and the scrolling lists of an open mechanism scroll and select instead of panning.
+    if (e.target.closest?.('#mcard,.mflt,.mscroll')) return;
     if (!pts.size) { moved = 0; dragged = false; cv.classList.remove('glide'); }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     last = summary();
@@ -1677,6 +1941,7 @@ function panBy(dx, dy) {
   // A drag that ends on a node or the background is not a click.
   cv.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
   cv.addEventListener('wheel', e => {
+    if (e.target.closest?.('#mcard,.mscroll') && !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     cv.classList.remove('glide');
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cv.clientHeight : 1;
@@ -2665,7 +2930,9 @@ function go(next, push = true) {
   // The lens brings the mechanism into view, or fits the whole model.
   if (lensOn) {
     const k = lensSel();
-    if (k && boxPos.has(k)) focusBox(k); else if (!view.fromCanvas) fitCam();
+    // An open overlay stays where it is while its symbols open (on phones, in the sheet) and close.
+    if (mechFresh) showOverlay();
+    else if (!mechOpen) { if (k && boxPos.has(k)) focusBox(k); else if (!view.fromCanvas) fitCam(); }
     return;
   }
   // Bring the selected box into view: a selected module or file, else the file or module of a symbol.
@@ -2809,8 +3076,21 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   if (b.closest('#results')) closeSearch();
   const v = b.dataset.folder !== undefined ? { type: 'folder', id: b.dataset.folder, folder: b.dataset.folder } : b.dataset.sym ? { type: 'symbol', id: b.dataset.sym, ...(b.dataset.from ? { mech: b.dataset.from } : {}) } : b.dataset.mod ? { type: 'module', id: b.dataset.mod } : b.dataset.mech ? { type: 'mechanism', id: b.dataset.mech } : null;
+  // A row of an open mechanism pins its card; ⌘/alt-click still opens the symbol next to it.
+  if (b.classList.contains('mrow') && b.dataset.key && !sideClick(e)) { pinMechRow(b.dataset.key); return; }
   // A mechanism's symbols open next to it: in the second sidebar, or in this one on phones.
   if (v && (sideClick(e) || b.dataset.side) && !isMobile()) { e.preventDefault(); openSide(v); return; }
+  if (b.dataset.action === 'mech-close') { closeMech(); return; }
+  if (b.dataset.action === 'mech-more') {
+    const k = b.dataset.sec;
+    if (!mechUi.exp.delete(k)) mechUi.exp.add(k);
+    unpinMech(); renderGraph();
+    // The redraw replaced the control: focus its counterpart ("Show fewer" for "+N more" and back).
+    $('#canvas').querySelector(`.mmore[data-sec="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  // A box on the lens map opens over it (planned ones have no code to open); its panel opens as well.
+  if (v?.type === 'mechanism' && (b.closest('#canvas') || mechOpen)) mechOpen = mechData().els.get(v.id)?.code ? v.id : null;
   if (v?.type === 'mechanism' || b.dataset.action === 'lens-home') { setLens(true); go(v || { type: 'mechanisms' }); return; }
   if (b.dataset.side) { go(v); return; }
   if (b.dataset.action === 'mech-untracked') { untrackedOpen = true; renderGraph(); return; }
@@ -2826,13 +3106,13 @@ document.addEventListener('click', e => {
   else if (b.dataset.mod) go({ type: 'module', id: b.dataset.mod });
 });
 $('#canvas').addEventListener('click', e => {
-  if (e.target.closest('.node')) return;
+  if (e.target.closest('.node,.mov,.mhl,#mcard')) return;
   if (isMobile()) closeSheet();
   if (lensOn) { if (view.type !== 'mechanisms') go({ type: 'mechanisms', fromCanvas: true }); return; }
   if (folder === projectRoot) { if (view.type !== 'summary') go({ type: 'summary', fromCanvas: true }); }
   else if (view.type !== 'folder' || view.id !== folder) go({ type: 'folder', id: folder, folder, fromCanvas: true });
 });
-$('#canvas').addEventListener('keydown', e => { const g = e.target.closest('.node'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+$('#canvas').addEventListener('keydown', e => { const g = e.target.closest('.node,.mrow,.mx,.mmore'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 $('#showAll').addEventListener('change', e => { showAll = e.target.checked; renderGraph(); });
 $('#showAll').closest('label').title = 'Also the unchanged files and folders here, and every folder elsewhere they link to';
 $('#showLinks').addEventListener('change', e => { showLinks = e.target.checked; renderGraph(); });
@@ -2872,10 +3152,148 @@ $('#canvas').addEventListener('mouseover', e => {
 $('#canvas').addEventListener('mouseleave', () => hoverLinks(null));
 $('#canvas').addEventListener('focusin', e => hoverLinks(e.target.closest('.node')?.dataset.k ?? null));
 $('#showLayers').addEventListener('change', e => { showLayers = e.target.checked; go(view, false); });
+/** Close the mechanism opened over the lens map; its panel stays. */
+function closeMech() { mechOpen = null; mechPin = null; hideMechCard(); if (lensOn) renderGraph(); }
+
+/* ---------- Mechanism overlay: hover card and pin ---------- */
+// Hovering a row of an open mechanism shows, after a short delay, a card with where its symbol is
+// defined, the outside code that uses it and what it uses outside. A click or tap on the row pins the
+// card (that is how it works on touch); Esc unpins it first, then closes the overlay.
+const MCARD_DELAY = 350;
+const mechRowEl = k => $('#canvas').querySelector(`.mrow[data-key="${CSS.escape(k)}"]`);
+/** Where a symbol crosses its mechanism's edge: outside code that uses it, and outside symbols it uses; und when not in dependsOn. */
+function symCross(s) {
+  const md = mechData(), n = byId.get(s), own = mechOf(s), decl = new Set(md.els.get(own)?.code?.dependsOn || []);
+  const callers = [...new Set(n?.references || [])].filter(r => { const c = byId.get(r); return c && !c.test && mechOf(r) !== own; })
+    .map(r => { const m = mechOf(r); return { id: r, mech: m, und: !!own && !!m && md.els.has(m) && !(md.els.get(m).code?.dependsOn || []).includes(own) }; });
+  const uses = [...new Set(n?.uses || [])].filter(u => { const t = mechOf(u); return t && t !== own && md.els.has(t) && byId.has(u); })
+    .map(u => ({ id: u, mech: mechOf(u), und: !!own && !decl.has(mechOf(u)) }));
+  return { own, callers, uses };
+}
+/** The card of a row: defined, implemented by (each caller at its function's first line), uses outside, and its change in a PR. */
+function mechCardHtml(k) {
+  const s = k.slice(2), n = byId.get(s), x = symCross(s), md = mechData(), own = x.own || 'untagged code', st = n.change?.status;
+  const loc = (id, text, und) => { const m = byId.get(id), at = m ? `${baseOf(m.file)}:${m.range?.[0] || 1}` : id; return `<button class="mloc" data-sym="${esc(id)}" data-side="1"${mechOf(id) ? ` data-from="${esc(mechOf(id))}"` : ''} title="${esc(m ? `${m.file}:${m.range?.[0] || 1}` : id)}"><span class="w${und ? ' u' : ''}">${esc(text)}</span><span class="f">${esc(at)}</span></button>`; };
+  return `<div class="mch"><b>${esc(symLabel(s))}</b><span class="sub">${x.own ? `${esc(md.els.get(x.own)?.kind || 'mechanic')} ${esc(x.own)}` : 'outside any mechanism'}${st ? ` · <span class="pr-${st}">${statusWord(st)} in this change</span>` : ''}</span></div>
+    <div class="lb">Defined</div>${loc(s, kindWord(n), false)}
+    <div class="lb">Implemented by: used outside ${esc(own)} (${x.callers.length})</div>
+    ${x.callers.length ? x.callers.map(c => loc(c.id, `${symLabel(c.id)} · ${c.mech || 'untagged'}${c.und ? ' ⚠ not in dependsOn' : ''}`, c.und)).join('') + '<p class="nt">Each link opens the calling function at its first line. Exact call lines come later.</p>' : `<p class="nt">Nothing outside ${esc(own)} uses it.</p>`}
+    ${x.uses.length ? `<div class="lb">Uses outside (${x.uses.length})</div>${x.uses.map(u => loc(u.id, `${symLabel(u.id)} · ${u.mech}${u.und ? ' ⚠ not in dependsOn' : ''}`, u.und)).join('')}` : ''}
+    <p class="nt">${mechPin === k ? `Pinned: ${isMobile() ? 'tap' : 'click'} the row again or press Esc to unpin.` : `${isMobile() ? 'Tap' : 'Click'} the row to pin this card.`}</p>`;
+}
+function showMechCard(k) {
+  clearTimeout(mechCardT);
+  const cv = $('#canvas');
+  if (!mechRowEl(k) || !byId.get(k.slice(2))) { hideMechCard(); return; }
+  let c = $('#mcard');
+  if (!c) { c = document.createElement('div'); c.id = 'mcard'; c.className = 'mcard'; c.setAttribute('role', 'dialog'); cv.appendChild(c); }
+  c.innerHTML = mechCardHtml(k);
+  c.setAttribute('aria-label', `Links of ${symLabel(k.slice(2))}`);
+  mechCardKey = k;
+  placeMechCard();
+  mechFocus(k);
+}
+/** Put the card beside its row, inside the visible part of the map. */
+function placeMechCard() {
+  const c = $('#mcard'), row = mechCardKey && mechRowEl(mechCardKey);
+  if (!c || !row) return;
+  const cv = $('#canvas'), R = cv.getBoundingClientRect(), r = row.getBoundingClientRect(), a = visibleArea(), m = 8, w = c.offsetWidth, h = c.offsetHeight;
+  const right = r.right - R.left + m, left = r.left - R.left - w - m, lo = a.top + m, hi = a.top + a.height - h - m;
+  let x, y;
+  // Beside the row when there is room, else under it (or over it), so it doesn't cover the row.
+  if (right + w <= cv.clientWidth - m || left >= m) { x = right + w <= cv.clientWidth - m ? right : left; y = r.top - R.top - 8; }
+  else { x = r.left - R.left; y = r.bottom - R.top + 4 <= hi ? r.bottom - R.top + 4 : r.top - R.top - h - 4; }
+  x = Math.max(m, Math.min(x, cv.clientWidth - w - m));
+  y = Math.max(lo, Math.min(y, hi));
+  c.style.left = x + 'px'; c.style.top = y + 'px';
+}
+function hideMechCard() {
+  clearTimeout(mechCardT);
+  $('#mcard')?.remove();
+  mechCardKey = null;
+  mechFocus(null);
+}
+/** Highlight a row's links and the rows at their other end; the rest of the links fade. */
+function mechFocus(k) {
+  const cv = $('#canvas'), near = new Set(k ? [k] : []);
+  cv.querySelector('.mov')?.classList.toggle('focus', !!k);
+  for (const p of cv.querySelectorAll('.mlink')) {
+    const on = !!k && (p.dataset.a === k || p.dataset.b === k);
+    p.classList.toggle('hot', on);
+    if (on) { near.add(p.dataset.a); near.add(p.dataset.b); }
+  }
+  for (const r of cv.querySelectorAll('.mrow')) { r.classList.toggle('hot', near.has(r.dataset.key)); r.classList.toggle('pin', r.dataset.key === mechPin); }
+}
+/** A click or tap on a row pins its card, a second one unpins it. */
+function pinMechRow(k) {
+  mechPin = mechPin === k ? null : k;
+  if (mechPin) showMechCard(k); else hideMechCard();
+}
+function unpinMech() { mechPin = null; hideMechCard(); }
+/** Bring a mechanism that just opened into view: pan to its overlay, zooming out only when it does not fit. */
+function showOverlay() {
+  mechFresh = false;
+  const o = MO?.box, cv = $('#canvas');
+  if (!o || !cv.clientWidth) return;
+  const a = visibleArea(), m = 16, s = Math.max(isMobile() ? READ_S : MIN_S, Math.min(Math.max(cam.s, isMobile() ? 0.7 : 0.5), 1, (a.width - 2 * m) / (o.x1 - o.x0), (a.height - 2 * m) / (o.y1 - o.y0)));
+  const inView = (x, y) => x * s + cam.x >= a.left && y * s + cam.y >= a.top && x * s + cam.x <= a.left + a.width && y * s + cam.y <= a.top + a.height;
+  if (s === cam.s && inView(o.x0, o.y0) && inView(o.x1, o.y1)) return;
+  cam.s = s;
+  cam.x = (o.x1 - o.x0) * s > a.width - 2 * m ? a.left + m - o.x0 * s : a.x - ((o.x0 + o.x1) / 2) * s;
+  cam.y = (o.y1 - o.y0) * s > a.height - 2 * m ? a.top + m - o.y0 * s : a.y - ((o.y0 + o.y1) / 2) * s;
+  cam.fitted = false;
+  clampCam();
+  cv.classList.add('glide');
+  applyCam();
+  clearTimeout(focusBox.t);
+  focusBox.t = setTimeout(() => { cv.classList.remove('glide'); if (mechCardKey) placeMechCard(); }, 400);
+}
+$('#canvas').addEventListener('mouseover', e => {
+  if (!lensOn || !mechOpen || mechPin) return;
+  if (e.target.closest('#mcard')) { clearTimeout(mechCardT); return; }
+  const r = e.target.closest('.mrow');
+  if (!r) return;
+  clearTimeout(mechCardT);
+  const k = r.dataset.key;
+  if (k !== mechCardKey) mechCardT = setTimeout(() => showMechCard(k), mechCardKey ? 120 : MCARD_DELAY);
+});
+$('#canvas').addEventListener('mouseout', e => {
+  if (mechPin) return;
+  const from = e.target.closest('.mrow,#mcard');
+  if (!from || (e.relatedTarget && from.contains(e.relatedTarget))) return;
+  clearTimeout(mechCardT);
+  mechCardT = setTimeout(hideMechCard, 220);
+});
+// A filter redraws the overlay once typing pauses, never in the middle of an IME composition, and
+// keeps its focus and caret across the redraw.
+let mechFltT = 0, mechComposing = false;
+function mechFilter(i, now = false) {
+  clearTimeout(mechFltT);
+  const k = i.dataset.sec;
+  mechUi.flt.set(k, i.value);
+  const apply = () => {
+    if (mechComposing) return;
+    const n0 = $('#canvas').querySelector(`.mflt[data-sec="${CSS.escape(k)}"]`);
+    if (!n0 || (mechUi.flt.get(k) || '') === n0.defaultValue) return;
+    const had = document.activeElement === n0, a = n0.selectionStart, b = n0.selectionEnd;
+    mechPin = null;
+    hideMechCard();
+    renderGraph();
+    const n = $('#canvas').querySelector(`.mflt[data-sec="${CSS.escape(k)}"]`);
+    if (n && had) { n.focus({ preventScroll: true }); n.setSelectionRange(a, b); }
+  };
+  if (now) apply(); else mechFltT = setTimeout(apply, 180);
+}
+$('#canvas').addEventListener('input', e => { const i = e.target.closest('.mflt'); if (i && !e.isComposing && !mechComposing) mechFilter(i); });
+$('#canvas').addEventListener('compositionstart', e => { if (e.target.closest('.mflt')) { mechComposing = true; clearTimeout(mechFltT); } });
+$('#canvas').addEventListener('compositionend', e => { const i = e.target.closest('.mflt'); if (i) { mechComposing = false; mechFilter(i); } });
+// A scrolling list moves its rows: the links and the card follow.
+$('#canvas').addEventListener('scroll', e => { if (e.target.closest?.('.mscroll')) { mechRelink(); if (mechCardKey) placeMechCard(); } }, true);
 /** Turn the mechanisms lens on or off; the map shows the model instead of the folders. */
 function setLens(on) {
   if (lensOn === on) return;
   lensOn = $('#showLens').checked = on;
+  if (!on) mechOpen = null;
   $('.stagebar').classList.toggle('lens', on);
   cam.key = '';
 }
@@ -2893,9 +3311,14 @@ $('#showDesign').addEventListener('change', e => {
 $('#foldUntracked').addEventListener('change', e => { untrackedOpen = !e.target.checked; renderGraph(); });
 $('#showTests').addEventListener('change', e => { showTests = e.target.checked; build(); go(view, false); if (side) renderView(side, $('#pin2')); });
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || document.activeElement === $('#q') || e.target.closest?.('textarea')) return;
+  if (e.key !== 'Escape' || e.isComposing || document.activeElement === $('#q') || e.target.closest?.('textarea')) return;
   if (!$('#lmenu').hidden) { closeFolderMenu(); return; }
+  // Esc in a filter clears it first; an empty filter lets Esc go on.
+  const f = e.target.closest?.('.mflt');
+  if (f && f.value) { e.preventDefault(); f.value = ''; mechFilter(f, true); return; }
+  // The second sidebar closes first, then the pinned card, then the overlay.
   if (side) { closeSide(); return; }
+  if (lensOn && mechOpen) { if (mechPin) unpinMech(); else closeMech(); return; }
   if (view.type !== 'summary') back();
   else if (isMobile()) closeSheet();
 });
