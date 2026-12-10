@@ -458,6 +458,9 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mlens.mfocus .edge.m-ok.hl{stroke:var(--accent);stroke-width:1.25}
 .mlens.mfocus .edge.hl1{opacity:1;stroke-width:2.5}
 .mlens.mfocus .edge.m-ok.hl1{stroke:var(--accent);stroke-width:2.5}
+/* Links into entities are data use, teal like the entities; links between mechanics are calls, indigo. */
+.mlens .edge.data{stroke:color-mix(in srgb,var(--ent) 55%,var(--edge))}
+.mlens.mfocus .edge.data.hl,.mlens.mfocus .edge.data.hl1{stroke:var(--ent)}
 .mlens.mfocus .node.mech.hl:not(.hl1){opacity:.7}
 .node.mech rect.box{pointer-events:all}
 .node.mech.m-planned rect.box{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-width:1.5}
@@ -475,13 +478,15 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .node.mech .mchip rect{fill:none;stroke:var(--line)} .node.mech .mchip text{font:11px var(--sans);fill:var(--muted)}
 .node.mech .mchip.w rect{stroke:var(--mod)} .node.mech .mchip.w text{fill:var(--mod)}
 /* The overlay of an open mechanism: the map dims, the box opens into its symbols over it, the boxes it talks to open their rows that take part, and links run symbol to symbol. */
-.mov .mscrim{fill:var(--bg);opacity:.8;cursor:zoom-out}
+.mov .mscrim{fill:var(--bg);opacity:.9;cursor:zoom-out}
 .mfl{cursor:pointer}
-.mfl rect.box{fill:var(--surface);stroke:color-mix(in srgb,var(--accent) 55%,var(--line));stroke-width:1;filter:drop-shadow(0 6px 12px var(--shadow))}
+.mfl rect.box{fill:var(--surface);stroke:var(--stroke);stroke-width:1;filter:drop-shadow(0 6px 12px var(--shadow))}
 .mfl.open rect.box{stroke:var(--accent);stroke-width:2}
-.mfl.ent rect.box{fill:var(--surface-2)}
+.mfl.ent rect.box{fill:var(--ent-bg);stroke:var(--ent-line)} .mfl.ent.open rect.box{stroke:var(--ent)}
 .mfl.out rect.box{stroke-dasharray:4 3}
 .mfl .kd,.mfl .sec{font:600 10px var(--sans);letter-spacing:.06em;fill:var(--muted)}
+.mfl .kd{fill:var(--accent)} .mfl.ent .kd{fill:var(--ent)} .mfl.out .kd{fill:var(--muted)}
+.mfl.ent .mrow:hover .hit,.mfl.ent .mrow.hot .hit,.mfl.ent .mrow.pin .hit{fill:color-mix(in srgb,var(--ent) 16%,transparent)} .mfl.ent .mrow .c .o{fill:var(--ent)}
 .mfl .nm{font:600 14px var(--sans);fill:var(--ink)}
 .mfl .fs{font:11.5px var(--sans);fill:var(--muted)} .mfl .fs.w{fill:var(--mod)}
 .mfl .mrow .hit{fill:transparent}
@@ -490,9 +495,13 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mfl .mrow .c{font:11px var(--sans);fill:var(--muted)} .mfl .mrow .c .o{fill:var(--accent)}
 .mfl .mx rect{fill:var(--surface);stroke:var(--line)} .mfl .mx:hover rect{stroke:var(--muted)}
 .mfl .mx text{font:15px var(--sans);fill:var(--muted)}
-.mlink{fill:none;stroke:var(--accent);stroke-width:1.6;opacity:.85;pointer-events:none}
-.mlink.in{stroke-dasharray:5 3} .mlink.und{stroke:var(--mod)}
-.mov.focus .mlink{opacity:.15} .mov.focus .mlink.hot{opacity:1;stroke-width:2.6}
+.mlink{fill:none;stroke:var(--accent);opacity:.55;pointer-events:none;stroke-linecap:round}
+.mlink.many{opacity:.8}
+.mlink.in{stroke-dasharray:5 3}
+/* A call (into a method or function) is solid; a reference (a type, class, enum or constant) is a thin dotted line. */
+.mlink.ref{stroke-dasharray:1.5 3.5;stroke-width:1.2px !important}
+.mfl .mrow .c .k{fill:var(--muted);font-style:italic} .mlink.und{stroke:var(--mod)} .mlink.data{stroke:var(--ent)}
+.mov.focus .mlink{opacity:.08} .mov.focus .mlink.hot{opacity:1;stroke-width:2.6px !important}
 .mfl .mrow.hot .hit,.mfl .mrow.pin .hit{fill:var(--accent-soft)} .mfl .mrow.pin .hit{stroke:var(--accent)}
 .mfl .mrow.gone .n{text-decoration:line-through;fill:var(--muted)}
 .mfl .kd .chg{fill:var(--mod)}
@@ -522,7 +531,7 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mloc .f{font:11.5px var(--mono);color:var(--accent);white-space:nowrap}
 .stagebar .lensonly,.stagebar.lens .fmap{display:none !important}
 .stagebar.lens .lensonly{display:flex !important}
-.mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)}
+.mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)} .mk-e{fill:var(--ent)}
 .mcrumb{font-size:12.5px;color:var(--muted);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .mcrumb b{color:var(--ink);font-weight:500;word-break:break-all}
 .mpill{font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid var(--stroke);color:var(--muted);white-space:nowrap}
@@ -1456,7 +1465,7 @@ function finishMech({ cv, md, ud, pos, eh, sel, near, folded, width, height }) {
   const vw = Math.max(width, 300);
   // The overlay may reach past the map; the map grows for it, but keeps its fit (cam.key).
   const allW = Math.max(vw, ov?.right || 0), allH = Math.max(height, ov?.bottom || 0);
-  const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u']];
+  const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u'], ['mme', 'mk-e']];
   cv.innerHTML = `<svg viewBox="0 0 ${allW} ${allH}" width="${allW}" height="${allH}" role="img" aria-label="Mechanisms and entities" class="mlens"${ov ? ' style="overflow:visible"' : ''}>
     <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
     ${eh}${nh}${ov ? ov.html : ''}</svg>${ov ? `<div class="mhl">${ov.layer}</div>` : ''}`;
@@ -1538,7 +1547,7 @@ function mechOverlay(id, pos, folded = new Set()) {
   for (const t of uniq(L.out.map(l => l.mech))) {
     if (!at(t) && !fold(t)) continue;
     const rows = uniq(L.out.filter(l => l.mech === t).map(l => l.to));
-    sectionOf(boxOf(t), `Used by ${id}`).rows.push(...rows.map(s => ({ key: 't:' + s, sym: s, right: rightOf(s, t) })));
+    sectionOf(boxOf(t), `Used by ${id}`).rows.push(...rows.map(s => ({ key: 't:' + s, sym: s, right: [...(isFn(byId.get(s)) ? [] : [[refWord(byId.get(s)), 'k']]), ...rightOf(s, t)] })));
   }
   const callers = uniq(L.in.map(l => l.mech));
   for (const c of callers) {
@@ -1599,7 +1608,7 @@ function mechOverlay(id, pos, folded = new Set()) {
       if (s.mode !== 'scroll') {
         for (const r of s.mode === 'cap' ? s.shown.slice(0, MCAP) : s.shown) {
           anchors.set(r.key, { b, y: b.y + y + MFR / 2 });
-          rh += `<g class="${rowCls(r)}" ${rowAttrs(r)}><rect class="hit" x="1" y="${y}" width="${W - 2}" height="${MFR}"/>${badge(r, true, y)}<text class="n" x="18" y="${y + 14}">${esc(clip(label(r.sym), r.right.some(x => x[1] === 'el') ? 15 : 24))}</text><text class="c" x="${W - 10}" y="${y + 14}" text-anchor="end">${r.right.map(([t, c]) => `<tspan${c ? ` class="${c}"` : ''}>${esc(t)}</tspan>`).join(' ')}</text></g>`;
+          rh += `<g class="${rowCls(r)}" ${rowAttrs(r)}><rect class="hit" x="1" y="${y}" width="${W - 2}" height="${MFR}"/>${badge(r, true, y)}<text class="n" x="18" y="${y + 14}">${esc(clip(label(r.sym), r.right.some(x => x[1] === 'el') ? 15 : r.right.some(x => x[1] === 'k') ? 19 : 24))}</text><text class="c" x="${W - 10}" y="${y + 14}" text-anchor="end">${r.right.map(([t, c]) => `<tspan${c ? ` class="${c}"` : ''}>${esc(t)}</tspan>`).join(' ')}</text></g>`;
           y += MFR;
         }
         if (!s.shown.length) { rh += `<text class="fs" x="18" y="${y + 14}">${esc(clip(s.q ? `Nothing matches “${s.q}”` : 'No methods or functions', 34))}</text>`; y += MFR; }
@@ -1633,13 +1642,45 @@ function mechOverlay(id, pos, folded = new Set()) {
   }
   const links = [...L.out.map(l => ({ l, a: 'o:' + l.from, b: 't:' + l.to, cls: '' })), ...L.in.map(l => ({ l, a: 'c:' + l.from, b: 'o:' + l.to, cls: 'in' }))]
     .filter(x => anchors.has(x.a) && anchors.has(x.b));
-  const lh = links.map(x => `<path class="mlink ${x.cls}${x.l.und ? ' und' : ''}" data-a="${esc(x.a)}" data-b="${esc(x.b)}" d="${mechPath(anchors.get(x.a), anchors.get(x.b))}" marker-end="url(#${x.l.und ? 'mmw' : 'mma'})"/>`).join('');
+  // Links between the same two spots (rows behind "+N more", or one row to the same symbol) draw as one line, thicker per link.
+  const bundles = new Map(), spot = a => a.list ? `${a.list.k}|${a.list.i}` : `${a.b.k}|${a.y}`;
+  for (const x of links) {
+    x.ref = !isFn(byId.get(x.l.to));
+    const k = `${spot(anchors.get(x.a))}>${spot(anchors.get(x.b))}|${x.cls}|${x.ref}`;
+    const g = bundles.get(k) || bundles.set(k, { ...x, as: new Set(), bs: new Set(), n: 0, und: false }).get(k);
+    g.as.add(x.a); g.bs.add(x.b); g.n++; g.und ||= x.l.und;
+  }
+  // Metro lines: each line takes the column gap nearest its target where it runs through no box, and
+  // every target box has its own lane in that gap, so lines into one box merge and others keep apart.
+  const cols = [...new Set(list.map(b => b.x))].sort((a, c) => a - c), lanes = new Map();
+  const slot = (gk, tk) => { const m = lanes.get(gk) || lanes.set(gk, new Map()).get(gk); if (!m.has(tk)) m.set(tk, m.size); return m.get(tk); };
+  const hitH = (x1, x2, y, skip) => list.some(o => !skip.includes(o) && y > o.y - 3 && y < o.y + o.h + 3 && Math.max(x1, x2) > o.x && Math.min(x1, x2) < o.x + W);
+  const hitV = (x, y1, y2) => list.some(o => x > o.x - 3 && x < o.x + W + 3 && Math.max(y1, y2) > o.y && Math.min(y1, y2) < o.y + o.h);
+  for (const g of bundles.values()) {
+    const a = anchors.get(g.a), b = anchors.get(g.b), A = a.b, B = b.b, ay = mechAnchorY(a), by = mechAnchorY(b);
+    const fwd = B.x >= A.x + W, back = B.x + W <= A.x;
+    if (!fwd && !back) { g.lane = A.x + W + 16 + slot('r' + A.x, B.k) * 9; continue; }
+    const gaps = [];
+    for (let i = 0; i + 1 < cols.length; i++) {
+      const l = cols[i] + W, r = cols[i + 1];
+      if (r - l > 20 && (fwd ? l >= A.x + W && r <= B.x : l >= B.x + W && r <= A.x)) gaps.push({ l, r, k: 'g' + i });
+    }
+    if (!gaps.length) gaps.push(fwd ? { l: A.x + W, r: B.x, k: 'a' + A.x } : { l: B.x + W, r: A.x, k: 'a' + B.x });
+    if (fwd) gaps.reverse();
+    const x1 = fwd ? A.x + W : A.x, x2 = fwd ? B.x : B.x + W;
+    const lx = gp => { const n = slot(gp.k, B.k) * 9; return fwd ? Math.max(gp.l + 10, gp.r - 14 - n) : Math.min(gp.r - 10, gp.l + 14 + n); };
+    const ok = gp => { const x = lx(gp); return !hitH(x1, x, ay, [A]) && !hitV(x, ay, by) && !hitH(x, x2, by, [B]); };
+    g.lane = lx(gaps.find(ok) || gaps[0]);
+  }
+  const lh = [...bundles.values()].map(g => `<path class="mlink ${g.cls}${g.und ? ' und' : anchors.get(g.b).b.kind === 'entity' ? ' data' : ''}${g.ref ? ' ref' : ''}${g.n > 1 ? ' many' : ''}" data-a="${esc([...g.as].join(' '))}" data-b="${esc([...g.bs].join(' '))}" data-lane="${g.lane}" d="${mechPath(anchors.get(g.a), anchors.get(g.b), g.lane)}" style="stroke-width:${(1.1 + Math.min(3, Math.log2(g.n) * 0.9)).toFixed(2)}px" marker-end="url(#${g.und ? 'mmw' : anchors.get(g.b).b.kind === 'entity' ? 'mme' : 'mma'})">${g.n > 1 ? `<title>${g.n} links</title>` : ''}</path>`).join('');
   MO = { anchors, links };
   const x0 = Math.min(...list.map(b => b.x)), y0 = Math.min(...list.map(b => b.y));
   const right = Math.max(...list.map(b => b.x + W)) + 80, bottom = Math.max(...list.map(b => b.y + b.h)) + PAD;
   MO.box = { x0, y0, x1: right - 80 + 24, y1: bottom - PAD + 12 };
   return { right, bottom, layer, html: `<g class="mov"><rect class="mscrim" data-action="mech-close" x="-5000" y="-5000" width="${right + 10000}" height="${bottom + 10000}"><title>Click to close</title></rect>${lh}${bh}</g>` };
 }
+/** What a referenced (not called) symbol is, for its row in the overlay. */
+const refWord = n => ({ class: 'class', interface: 'type', type: 'type', enum: 'enum', variable: 'const' })[n?.kind] || n?.kind || '';
 /** The y of a row anchor; a row in a scrolling list follows its scroll, held to the list's edges. */
 function mechAnchorY(a) {
   if (!a.list) return a.y;
@@ -1647,20 +1688,25 @@ function mechAnchorY(a) {
   const y = a.list.top + a.list.i * MFR + MFR / 2 - (el?.scrollTop || 0);
   return Math.max(a.list.top + 4, Math.min(a.list.top + a.list.h - 4, y));
 }
-/** A link from row to row: out of the right side into the left one, or round the right side when both boxes share a column. */
-function mechPath(a, b) {
+/** A metro link from row to row: out of the side facing the other box, along its lane, into the row (round the right side when both boxes share a column). */
+function mechPath(a, b, lane) {
   const ax = a.b.x, bx = b.b.x, ay = mechAnchorY(a), by = mechAnchorY(b);
-  if (bx >= ax + W) { const x1 = ax + W, x2 = bx - 2, d = Math.max(30, (x2 - x1) / 2); return `M${x1},${ay} C${x1 + d},${ay} ${x2 - d},${by} ${x2},${by}`; }
-  if (bx + W <= ax) { const x1 = ax, x2 = bx + W + 2, d = Math.max(30, (x1 - x2) / 2); return `M${x1},${ay} C${x1 - d},${ay} ${x2 + d},${by} ${x2},${by}`; }
-  const x1 = ax + W, x2 = bx + W + 2, k = 50 + Math.min(60, Math.abs(by - ay) / 4);
-  return `M${x1},${ay} C${x1 + k},${ay} ${x2 + k},${by} ${x2},${by}`;
+  const x1 = bx + W <= ax ? ax : ax + W, x2 = bx >= ax + W ? bx - 2 : bx + W + 2;
+  const ps = [[x1, ay], [lane, ay], [lane, by], [x2, by]];
+  let d = `M${x1},${ay}`;
+  for (let i = 1; i < 3; i++) {
+    const [p, c, n] = [ps[i - 1], ps[i], ps[i + 1]], r = Math.min(8, Math.abs(c[0] - p[0]) / 2, Math.abs(c[1] - p[1]) / 2, Math.abs(n[0] - c[0]) / 2, Math.abs(n[1] - c[1]) / 2);
+    const to = (q, k) => [c[0] + Math.sign(q[0] - c[0]) * k, c[1] + Math.sign(q[1] - c[1]) * k];
+    d += ` L${to(p, r).join(',')} Q${c.join(',')} ${to(n, r).join(',')}`;
+  }
+  return d + ` L${x2},${by}`;
 }
 /** Redraw the links after a scrolling list moved its rows. */
 function mechRelink() {
   if (!MO) return;
   for (const p of $('#canvas').querySelectorAll('.mlink')) {
-    const a = MO.anchors.get(p.dataset.a), b = MO.anchors.get(p.dataset.b);
-    if (a && b && (a.list || b.list)) p.setAttribute('d', mechPath(a, b));
+    const a = MO.anchors.get(p.dataset.a.split(' ')[0]), b = MO.anchors.get(p.dataset.b.split(' ')[0]);
+    if (a && b && (a.list || b.list)) p.setAttribute('d', mechPath(a, b, +p.dataset.lane));
   }
 }
 /* ---------- Mechanisms lens: ELK layout ---------- */
@@ -1726,7 +1772,8 @@ function renderElk({ cv, md, ud, ids, folded, drawn, nImplied }) {
     xy[xy.length - 1] = [b[0] - (b[0] - a[0]) * 6 / l, b[1] - (b[1] - a[1]) * 6 / l];
     const dim = near && !(e.from === sel || e.to === sel);
     const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
-    eh += `<path class="edge m-${e.kind}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${rounded(xy)}" marker-end="url(#${mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
+    const data = e.kind === 'ok' && md.els.get(e.to)?.kind === 'entity';
+    eh += `<path class="edge m-${e.kind}${data ? ' data' : ''}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${rounded(xy)}" marker-end="url(#${data ? 'mme' : mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
   });
   finishMech({ cv, md, ud, pos, eh, sel, near, folded, width: res.width, height: res.height });
 }
@@ -3218,9 +3265,9 @@ function mechFocus(k) {
   const cv = $('#canvas'), near = new Set(k ? [k] : []);
   cv.querySelector('.mov')?.classList.toggle('focus', !!k);
   for (const p of cv.querySelectorAll('.mlink')) {
-    const on = !!k && (p.dataset.a === k || p.dataset.b === k);
+    const as = p.dataset.a.split(' '), bs = p.dataset.b.split(' '), on = !!k && (as.includes(k) || bs.includes(k));
     p.classList.toggle('hot', on);
-    if (on) { near.add(p.dataset.a); near.add(p.dataset.b); }
+    if (on) for (const x of [...as, ...bs]) near.add(x);
   }
   for (const r of cv.querySelectorAll('.mrow')) { r.classList.toggle('hot', near.has(r.dataset.key)); r.classList.toggle('pin', r.dataset.key === mechPin); }
 }
