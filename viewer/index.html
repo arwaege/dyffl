@@ -437,6 +437,10 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mlens text{font-family:var(--mfont) !important}
 .node.mech rect.box{fill:var(--surface);stroke:var(--line);stroke-width:1;filter:drop-shadow(0 1px 1.5px rgba(15,20,30,.06)) drop-shadow(0 8px 20px rgba(15,20,30,.07))}
 .node.mech:hover rect.box{stroke:var(--stroke)}
+.node.mech.dragging{cursor:grabbing;opacity:.9} .node.mech.dragging rect.box{stroke:var(--accent);stroke-width:2}
+.mlens .seg{stroke:transparent;stroke-width:12;pointer-events:stroke}
+.mlens .seg:hover{stroke:color-mix(in srgb,var(--accent) 22%,transparent)}
+.mlens.dragging .seg{display:none}
 .node.mech.sel rect.box,.node.mech:focus-visible rect.box{stroke:var(--accent);stroke-width:2}
 .node.mech .bar{display:none}
 .node.mech .badge{fill:var(--accent-soft)} .node.mech .glyph{fill:var(--accent);font:italic 700 13px Georgia,serif}
@@ -449,7 +453,7 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .node.mech .sh{font:500 11.5px var(--mfont);fill:var(--ink)} .node.mech .sh .sr{font-family:var(--mfont);font-weight:600;fill:var(--accent)} .node.mech.ent .sh .sr{fill:var(--ent)} .node.mech .sh .sx{fill:var(--muted)}
 .node.mech .meta{font-size:11.5px;font-weight:400}
 
-.mlens .edge.m-ok{stroke:var(--edge);stroke-width:1.25;opacity:.7}
+.mlens .edge.m-ok{stroke:var(--edge);stroke-width:1.6;opacity:.95}
 .mlens .edge{stroke-linejoin:round}
 .mlens .edge.implied{stroke-dasharray:1 3}
 .mlens.mfocus .node.mech:not(.hl){opacity:.28}
@@ -458,9 +462,11 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mlens.mfocus .edge.m-ok.hl{stroke:var(--accent);stroke-width:1.25}
 .mlens.mfocus .edge.hl1{opacity:1;stroke-width:2.5}
 .mlens.mfocus .edge.m-ok.hl1{stroke:var(--accent);stroke-width:2.5}
-/* Links into entities are data use, teal like the entities; links between mechanics are calls, indigo. */
-.mlens .edge.data{stroke:color-mix(in srgb,var(--ent) 55%,var(--edge))}
+/* Links between mechanics (calls) are indigo and links into entities (data use) teal, like the cards; brighter on hover or click. */
+.mlens .edge.m-ok{stroke:color-mix(in srgb,var(--accent) 70%,var(--edge))} .mlens .edge.m-ok.data{stroke:color-mix(in srgb,var(--ent) 70%,var(--edge))}
+.mlens .edge.m-ok.own{stroke:var(--accent);stroke-width:2} .mlens .edge.data.own{stroke:var(--ent)}
 .mlens.mfocus .edge.data.hl,.mlens.mfocus .edge.data.hl1{stroke:var(--ent)}
+.mlens .edge.types{stroke-dasharray:3 3}
 .mlens.mfocus .node.mech.hl:not(.hl1){opacity:.7}
 .node.mech rect.box{pointer-events:all}
 .node.mech.m-planned rect.box{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-width:1.5}
@@ -498,7 +504,7 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mlink{fill:none;stroke:var(--accent);opacity:.55;pointer-events:none;stroke-linecap:round}
 .mlink.many{opacity:.8}
 .mlink.in{stroke-dasharray:5 3}
-/* A call (into a method or function) is solid; a reference (a type, class, enum or constant) is a thin dotted line. */
+/* A runtime use (call, new, value read, injection) is solid; a use that only names a type is a thin dotted line. */
 .mlink.ref{stroke-dasharray:1.5 3.5;stroke-width:1.2px !important}
 .mfl .mrow .c .k{fill:var(--muted);font-style:italic} .mlink.und{stroke:var(--mod)} .mlink.data{stroke:var(--ent)}
 .mov.focus .mlink{opacity:.08} .mov.focus .mlink.hot{opacity:1;stroke-width:2.6px !important}
@@ -531,7 +537,7 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .mloc .f{font:11.5px var(--mono);color:var(--accent);white-space:nowrap}
 .stagebar .lensonly,.stagebar.lens .fmap{display:none !important}
 .stagebar.lens .lensonly{display:flex !important}
-.mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)} .mk-e{fill:var(--ent)}
+.mk-w{fill:var(--mod)} .mk-a{fill:var(--accent)} .mk-u{fill:var(--muted)} .mk-e{fill:var(--ent)} .mk-i{fill:color-mix(in srgb,var(--accent) 80%,var(--edge))}
 .mcrumb{font-size:12.5px;color:var(--muted);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .mcrumb b{color:var(--ink);font-weight:500;word-break:break-all}
 .mpill{font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid var(--stroke);color:var(--muted);white-space:nowrap}
@@ -609,8 +615,10 @@ button.lensline:hover{border-color:var(--accent)}
         <span><b style="color:var(--edge)"></b>Declared and used</span>
         <span><b style="color:var(--mod);border-top-width:2px"></b>Used, undeclared</span>
         <span><b style="color:var(--muted);border-top-style:dotted"></b>Declared, unused</span>
+        <span title="The code only names the other element's types: annotations, interfaces. No call, new or value read."><b style="color:var(--edge);border-top-style:dotted"></b>Types only</span>
         <span><b style="color:var(--accent);border-top-style:dashed"></b>Design only</span>
         <span id="impliedNote" hidden></span>
+        <button class="linkbtn" id="mechReset" type="button" data-action="mech-reset" hidden title="Forget the boxes you dragged">Reset layout</button>
       </div>
       <div class="legend fmap" aria-label="Legend">
         <span><i style="background:var(--mod)"></i>Changed</span>
@@ -641,7 +649,6 @@ button.lensline:hover{border-color:var(--accent)}
   <aside class="panel" id="panel2" aria-label="Second sidebar" hidden><div class="pin" id="pin2"></div></aside>
 </main>
 
-<!--dyffle:vendor-->
 <script>
 (() => {
 'use strict';
@@ -1291,7 +1298,7 @@ function renderLayers(mod) {
 // entity in columns by dependency depth (what depends on others on the left), with declared and used
 // dependencies as links. Code is one click away: mechanism → its symbols → source or diff.
 let MD = null;
-const MH = 134, UNTRACKED_FOLD = 4;
+const MH = 134, UNTRACKED_FOLD = 4, MUG = 84, MVG = 56, MRG = 40;
 function mechData() {
   if (MD && MD.D === D) return MD;
   const els = new Map(), symMech = new Map();
@@ -1417,15 +1424,20 @@ export class UnitConverter { … }</pre>
     depth.set(id, d); return d;
   };
   ids.forEach(id => visit(id, new Set()));
-  const viaOther = (a, b) => {
-    const seen = new Set([a]), st = outs.get(a).filter(t => t !== b && depth.get(t) < depth.get(a));
-    while (st.length) { const x = st.pop(); if (x === b) return true; if (!seen.has(x)) { seen.add(x); st.push(...outs.get(x).filter(t => depth.get(t) < depth.get(x))); } }
+  // A link that does something at runtime is hidden only by a chain that does too, not by one that only names types.
+  const rt = runtimeLinks();
+  // strict: a call link is hidden only by a chain of calls. Placement uses the loose rule (any chain), which keeps the map tidy.
+  const viaOther = (a, b, strict = true) => {
+    const live = strict && rt.has(a + '>' + b), step = (x, t) => depth.get(t) < depth.get(x) && (!live || rt.has(x + '>' + t));
+    const seen = new Set([a]), st = outs.get(a).filter(t => t !== b && step(a, t));
+    while (st.length) { const x = st.pop(); if (x === b) return true; if (!seen.has(x)) { seen.add(x); st.push(...outs.get(x).filter(t => step(x, t))); } }
     return false;
   };
   for (const e of edges) {
     e.implied = e.kind === 'ok' && viaOther(e.from, e.to);
+    e.loose = !e.implied && e.kind === 'ok' && viaOther(e.from, e.to, false);
   }
-  return renderElk({ cv, md, ud, ids, folded, drawn: edges.filter(e => !e.implied), nImplied: edges.filter(e => e.implied).length });
+  return renderGrid({ cv, md, ud, ids, folded, depth, drawn: edges.filter(e => !e.implied), nImplied: edges.filter(e => e.implied).length });
 }
 /** Draw the boxes of the lens around links already laid out, and fit the map. */
 function finishMech({ cv, md, ud, pos, eh, sel, near, folded, width, height }) {
@@ -1465,15 +1477,16 @@ function finishMech({ cv, md, ud, pos, eh, sel, near, folded, width, height }) {
   const vw = Math.max(width, 300);
   // The overlay may reach past the map; the map grows for it, but keeps its fit (cam.key).
   const allW = Math.max(vw, ov?.right || 0), allH = Math.max(height, ov?.bottom || 0);
-  const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u'], ['mme', 'mk-e']];
-  cv.innerHTML = `<svg viewBox="0 0 ${allW} ${allH}" width="${allW}" height="${allH}" role="img" aria-label="Mechanisms and entities" class="mlens"${ov ? ' style="overflow:visible"' : ''}>
-    <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
+  const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u'], ['mme', 'mk-e'], ['mmi', 'mk-i']];
+  cv.innerHTML = `<svg viewBox="0 0 ${allW} ${allH}" width="${allW}" height="${allH}" role="img" aria-label="Mechanisms and entities" class="mlens" style="overflow:visible">
+    <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
     ${eh}${nh}${ov ? ov.html : ''}</svg>${ov ? `<div class="mhl">${ov.layer}</div>` : ''}`;
   cam.w = allW; cam.h = allH;
   const key = `mech|${vw}x${height}`;
   // A new layout is fitted; a selected box stays in view (after toggling the design or the fold).
-  if (key !== cam.key) { cam.key = key; fitCam(); if (sel && pos.has(sel)) focusBox(sel); }
-  else { clampCam(); applyCam(); }
+  // After a drag the map stays where it is.
+  if (key !== cam.key && !mechKeepCam) { cam.key = key; fitCam(); if (sel && pos.has(sel)) focusBox(sel); }
+  else { cam.key = key; mechKeepCam = false; clampCam(); applyCam(); }
   if (mechPin) { if (mechRowEl(mechPin)) showMechCard(mechPin); else mechPin = null; }
 }
 /**
@@ -1645,7 +1658,7 @@ function mechOverlay(id, pos, folded = new Set()) {
   // Links between the same two spots (rows behind "+N more", or one row to the same symbol) draw as one line, thicker per link.
   const bundles = new Map(), spot = a => a.list ? `${a.list.k}|${a.list.i}` : `${a.b.k}|${a.y}`;
   for (const x of links) {
-    x.ref = !isFn(byId.get(x.l.to));
+    x.ref = typeOnlyUse(x.l.from, x.l.to);
     const k = `${spot(anchors.get(x.a))}>${spot(anchors.get(x.b))}|${x.cls}|${x.ref}`;
     const g = bundles.get(k) || bundles.set(k, { ...x, as: new Set(), bs: new Set(), n: 0, und: false }).get(k);
     g.as.add(x.a); g.bs.add(x.b); g.n++; g.und ||= x.l.und;
@@ -1679,6 +1692,29 @@ function mechOverlay(id, pos, folded = new Set()) {
   MO.box = { x0, y0, x1: right - 80 + 24, y1: bottom - PAD + 12 };
   return { right, bottom, layer, html: `<g class="mov"><rect class="mscrim" data-action="mech-close" x="-5000" y="-5000" width="${right + 10000}" height="${bottom + 10000}"><title>Click to close</title></rect>${lh}${bh}</g>` };
 }
+/** Whether `from` only names `to` as a type: no call, new or value read, and no Nest constructor injection. */
+// A use is a call when the code calls a function or method, creates a class with `new`, or Nest injects it;
+// naming a type, reading a constant or enum, or a decorator naming a class is only a reference.
+const typeOnlyUse = (from, to) => {
+  const n = byId.get(from);
+  if (!n?.uses?.includes(to)) return true;
+  const kind = byId.get(to)?.kind;
+  if (n.typeUses?.includes(to) || kind === 'interface' || kind === 'type') return true;
+  if (n.calls?.includes(to) || kind === 'function' || kind === 'method' || kind === 'file') return false;
+  const cls = n.kind === 'constructor' ? byId.get(n.parent) : null, injectable = cls?.decorators?.some(d => /^@?Injectable\b/.test(d));
+  return !(injectable && (n.injects || []).some(i => i.target === to));
+};
+/** The element links that do something at runtime ("a>b"): some symbol of a uses one of b beyond naming its type. */
+function runtimeLinks() {
+  const md = mechData();
+  if (md.runtime) return md.runtime;
+  md.runtime = new Set();
+  for (const n of D.nodes) {
+    const a = !n.test && n.uses.length ? mechOf(n.id) : null;
+    if (a) for (const u of n.uses) { const b = mechOf(u); if (b && b !== a && !typeOnlyUse(n.id, u)) md.runtime.add(a + '>' + b); }
+  }
+  return md.runtime;
+}
 /** What a referenced (not called) symbol is, for its row in the overlay. */
 const refWord = n => ({ class: 'class', interface: 'type', type: 'type', enum: 'enum', variable: 'const' })[n?.kind] || n?.kind || '';
 /** The y of a row anchor; a row in a scrolling list follows its scroll, held to the list's edges. */
@@ -1709,115 +1745,268 @@ function mechRelink() {
     if (a && b && (a.list || b.list)) p.setAttribute('d', mechPath(a, b, +p.dataset.lane));
   }
 }
-/* ---------- Mechanisms lens: ELK layout ---------- */
-// ELK (elkjs, inlined by the server) lays the lens out with its layered algorithm: crossing
-// minimisation, node placement and orthogonal routing in one pass. It runs async, so a layout is
-// cached by its graph and the lens redraws when it arrives.
-let elkCache = { key: null, res: null, pending: null };
-function renderElk({ cv, md, ud, ids, folded, drawn, nImplied }) {
-  if (!window.ELK) { cv.innerHTML = '<div class="mempty"><b>ELK is not available.</b><p>Install <code>elkjs</code> next to dyffle to use this layout.</p></div>'; return; }
+/**
+ * Grid layout: columns by dependency depth, rows shared by every column so boxes line up, entities in
+ * a band below the mechanics. A seeded search moves boxes between rows to cut crossings and bends;
+ * links run in lanes and tracks, and links to one box merge. Returns box spots and each link's route.
+ */
+function gridLayout({ ids, folded, edges, md, depth }) {
+  const L = { bands: true, nocross: true }, kindOf = id => md.els.get(id)?.kind, isData = e => kindOf(e.from) === 'mechanic' && kindOf(e.to) === 'entity';
+  const main = edges.filter(e => !isData(e)), dataLinks = edges.filter(isData);
+  const maxD = Math.max(0, ...depth.values()), cols = [];
+  for (const id of ids) (cols[maxD - depth.get(id)] ||= []).push(id);
+  if (folded.length) (cols[maxD] ||= []).push('mech:untracked');
+  const band = id => L.bands && kindOf(id) === 'entity' ? 1 : 0;
+  // Grid layout: columns by depth, rows shared by every column so boxes line up. A seeded search
+  // moves boxes between rows to cut crossings, bends and links that run through boxes.
+  const col = new Map();
+  cols.forEach((c, ci) => c && c.forEach(id => col.set(id, ci)));
+  // nocross: data links count too, and a crossing costs far more than a bend or a longer link.
+  const fe = [...main, ...dataLinks].filter(e => col.get(e.to) > col.get(e.from)), CROSS = L.nocross ? 60 : 6;
+  const rowsIn = [0, 1].map(b => Math.max(0, ...cols.map(c => c ? c.filter(id => band(id) === b).length : 0)));
+  const slack = [0, 1].map(b => rowsIn[b] ? (L.nocross ? rowsIn[b] + 1 : Math.min(2, Math.ceil(rowsIn[b] / 2))) : 0);
+  const R = [rowsIn[0] + slack[0], rowsIn[1] + slack[1]], first = [0, R[0]];
+  const row = new Map(), grid = cols.map(() => new Map());
+  const place = (id, r) => { row.set(id, r); grid[col.get(id)].set(r, id); };
+  // Start from barycenter order, centred in each band.
+  const bary = id => { const ns = fe.filter(e => e.to === id).map(e => row.get(e.from)).filter(r => r !== undefined); return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null; };
+  cols.forEach(c => {
+    if (!c) return;
+    for (const b of [0, 1]) {
+      const ids = c.filter(id => band(id) === b).sort((x, y) => (bary(x) ?? 1e3) - (bary(y) ?? 1e3) || x.localeCompare(y));
+      const r0 = first[b] + Math.floor((R[b] - ids.length) / 2);
+      ids.forEach((id, i) => place(id, r0 + i));
+    }
+  });
+  const occ = (ci, r) => grid[ci].has(r);
+  // Routing in (column, v), shared by the drawing and the no-crossings search: a link stays on its
+  // row while the cells ahead are free, switches to the target's row when that is free, else takes the
+  // nearest free row or gap. Links to one box share lanes and tracks, so they merge instead of crossing.
+  function routeAll(rowOf, G) {
+    const busy = cols.map(() => new Set());
+    for (const [id, r] of rowOf) busy[col.get(id)].add(r);
+    const rowsUsed = [...new Set(rowOf.values())], laneUse = new Map(), routes = [], jogs = new Map();
+    const lane = (ci, v, to) => {
+      const key = ci + ':' + Math.round(v * 100), m = laneUse.get(key) || new Map();
+      laneUse.set(key, m);
+      if (!m.has(to)) { const n = m.size; m.set(to, (n % 2 ? -1 : 1) * Math.ceil(n / 2) * G.lane); }
+      return v + m.get(to);
+    };
+    const freeAt = (ci, v) => ![...busy[ci]].some(r => v > G.rowV(r) - G.pad && v < G.rowV(r) + G.BV + G.pad);
+    const vOf = id => G.rowV(rowOf.get(id)) + G.BV / 2;
+    for (const e of [...main, ...dataLinks]) {
+      const ca = col.get(e.from), cb = col.get(e.to);
+      if (cb <= ca) { routes.push({ e }); continue; }
+      const v1 = vOf(e.from), v2 = vOf(e.to), ps = [{ c: ca, v: v1, out: true }];
+      let v = v1;
+      for (let ci = ca + 1; ci < cb; ci++) {
+        if (!cols[ci]) continue;
+        if (!freeAt(ci, v)) {
+          if (Array.from({ length: cb - ci }, (_, k) => ci + k).filter(k => cols[k]).every(k => freeAt(k, v2))) v = v2;
+          else {
+            const cand = rowsUsed.map(r => G.rowV(r) + G.BV / 2).filter(x => freeAt(ci, x)).concat([...busy[ci]].flatMap(r => [G.rowV(r) - G.GV / 2, G.rowV(r) + G.BV + G.GV / 2]));
+            v = cand.reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b, cand[0]);
+          }
+        }
+        const lv = lane(ci, v, e.to);
+        ps.push({ c: ci, v: lv }, { c: ci, v: lv, out: true });
+      }
+      ps.push({ c: cb, v: v2 });
+      const r = { e, ps, tracks: [] };
+      ps.forEach((p, i) => { const q = ps[i + 1]; if (q && p.out && Math.abs(q.v - p.v) > G.lane / 10) { const g = jogs.get(p.c) || []; g.push({ r, i, v0: p.v, v1: q.v, from: e.from, to: e.to }); jogs.set(p.c, g); } });
+      routes.push(r);
+    }
+    // Jogs to the same box at the same height share one track; a jog that shares no target shares a
+    // track with jogs from the same box (a trunk that splits).
+    const groups = new Map(), key = v => Math.round(v * 100);
+    for (const [g, list] of jogs) {
+      const byTo = new Map();
+      for (const j of list) { const k = `t:${j.to}:${key(j.v1)}`; byTo.set(k, (byTo.get(k) || 0) + 1); }
+      const gs = new Map();
+      for (const j of list) { const k = byTo.get(`t:${j.to}:${key(j.v1)}`) > 1 ? `t:${j.to}:${key(j.v1)}` : `s:${j.from}:${key(j.v0)}:${Math.sign(j.v1 - j.v0)}`; (gs.get(k) || gs.set(k, []).get(k)).push(j); }
+      groups.set(g, [...gs.values()].map(js => ({ js, v0: Math.min(...js.map(j => j.v0)), down: js[0].v1 > js[0].v0 })));
+    }
+    // Each gap is as wide as its jogs need, and every group gets its own track in it. Down jogs that
+    // start lower turn first and up jogs that start higher turn first, so fewer cross.
+    const gapW = cols.map((_, ci) => Math.max(G.GU, G.track * ((groups.get(ci)?.length || 0) + 1)));
+    const colU = []; cols.forEach((_, ci) => colU.push(ci ? colU[ci - 1] + G.BU + gapW[ci - 1] : G.U0));
+    for (const [g, list] of groups) {
+      list.sort((x, y) => x.down - y.down || (x.down ? y.v0 - x.v0 : x.v0 - y.v0));
+      list.forEach((grp, k) => grp.js.forEach(j => { j.r.tracks[j.i] = colU[g] + G.BU + gapW[g] * (k + 1) / (list.length + 1); }));
+    }
+    // The drawn points of a link: out of its box, along lanes, through its tracks, into the target.
+    for (const r of routes) if (r.ps) {
+      const last = r.ps.length - 1, xy = r.ps.map((p, i) => [p.out ? colU[p.c] + G.BU : colU[p.c] - (i === last ? G.arrow : 0), p.v]);
+      r.xy = xy.flatMap((p, i) => r.tracks[i] !== undefined ? [p, [r.tracks[i], p[1]], [r.tracks[i], xy[i + 1][1]]] : [p]);
+    }
+    return { routes, colU };
+  }
+  /** Proper crossings between the drawn lines of links that share no box; merging lines don't count. */
+  function crossings(routes) {
+    const segs = routes.filter(r => r.xy).map(r => ({ e: r.e, s: r.xy.slice(1).map((q, i) => [r.xy[i], q]) }));
+    let n = 0;
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const a = segs[i], b = segs[j];
+      if (a.e.from === b.e.from || a.e.to === b.e.to || a.e.from === b.e.to || a.e.to === b.e.from) continue;
+      for (const [p, q] of a.s) for (const [s, t] of b.s) {
+        const h1 = Math.abs(p[1] - q[1]) < 1e-6, h2 = Math.abs(s[1] - t[1]) < 1e-6;
+        if (h1 === h2) continue;
+        const [H0, H1, V0, V1] = h1 ? [p, q, s, t] : [s, t, p, q];
+        const x = V0[0], y = H0[1];
+        if (x > Math.min(H0[0], H1[0]) + 1e-6 && x < Math.max(H0[0], H1[0]) - 1e-6 && y > Math.min(V0[1], V1[1]) + 1e-6 && y < Math.max(V0[1], V1[1]) - 1e-6) n++;
+      }
+    }
+    return n;
+  }
+  // The search scores layouts on unit boxes; only the order of lines matters for crossings.
+  const UNIT = { rowV: r => r * 1.4, BV: 1, GV: 0.4, U0: 0, BU: 1, GU: 0.6, lane: 0.08, track: 0.04, pad: 0.05, arrow: 0 };
+  const cost = () => {
+    let k = 0;
+    if (L.nocross) {
+      const { routes } = routeAll(row, UNIT);
+      k += crossings(routes) * CROSS + 4 * new Set(row.values()).size;
+      for (const r of routes) if (r.xy) k += 1.5 * (r.xy.length - 2);
+    } else {
+      for (const e of fe) {
+        const ra = row.get(e.from), rb = row.get(e.to), ca = col.get(e.from), cb = col.get(e.to);
+        if (ra !== rb) k += 5 + Math.abs(ra - rb);
+        for (let ci = ca + 1; ci < cb; ci++) if (occ(ci, ra) && occ(ci, rb)) k += 8;
+      }
+      for (let i = 0; i < fe.length; i++) for (let j = i + 1; j < fe.length; j++) {
+        const e = fe[i], f = fe[j], x0 = Math.max(col.get(e.from), col.get(f.from)), x1 = Math.min(col.get(e.to), col.get(f.to));
+        if (x0 >= x1) continue;
+        const y = (g, x) => row.get(g.from) + (row.get(g.to) - row.get(g.from)) * (x - col.get(g.from)) / (col.get(g.to) - col.get(g.from));
+        if (Math.sign(y(e, x0) - y(f, x0)) * Math.sign(y(e, x1) - y(f, x1)) < 0) k += CROSS;
+      }
+    }
+    for (const [id, r] of row) { const b = band(id); k += 0.15 * Math.abs(r - (first[b] + (R[b] - 1) / 2)); }
+    return k;
+  };
+  let rnd = 0x2545f491;
+  const rand = () => { rnd ^= rnd << 13; rnd ^= rnd >>> 17; rnd ^= rnd << 5; return (rnd >>> 0) / 4294967296; };
+  const movable = [...row.keys()];
+  let cur = cost(), best = cur, bestRows = new Map(row);
+  for (let it = 0, n = L.nocross ? Math.min(5000, 350 * movable.length) : Math.min(6000, 400 * movable.length); it < n && movable.length; it++) {
+    const id = movable[Math.floor(rand() * movable.length)], b = band(id), ci = col.get(id), r0 = row.get(id), r1 = first[b] + Math.floor(rand() * R[b]);
+    if (r1 === r0) continue;
+    const other = grid[ci].get(r1);
+    const swap = () => { grid[ci].delete(r0); grid[ci].delete(r1); if (other) place(other, r0); place(id, r1); };
+    const undo = () => { grid[ci].delete(r0); grid[ci].delete(r1); if (other) place(other, r1); place(id, r0); };
+    swap();
+    const c2 = cost(), t = 2 * (1 - it / n) + 0.02;
+    if (c2 <= cur || rand() < Math.exp((cur - c2) / t)) { cur = c2; if (c2 < best) { best = c2; bestRows = new Map(row); } }
+    else undo();
+  }
+  grid.forEach(g => g.clear());
+  for (const [id, r] of bestRows) place(id, r);
+  // Drop rows nothing uses, so slack only stays where it straightens a link.
+  const used = [...new Set(row.values())].sort((a, b) => a - b), dense = new Map(used.map((r, i) => [r, i]));
+  const nR0 = used.filter(r => r < R[0]).length;
+  grid.forEach(g => g.clear());
+  for (const id of [...row.keys()]) place(id, dense.get(row.get(id)));
+  const nC = cols.length, cvs = $('#canvas');
+  const maxN = Math.max(1, used.length);
+  const fitOf = (w, h) => Math.min((cvs.clientWidth || 1000) / w, (cvs.clientHeight || 700) / h);
+  const down = fitOf(PAD * 2 + maxN * (W + MVG) - MVG, PAD * 2 + nC * (MH + MUG) - MUG + 30) > 1.15 * fitOf(PAD * 2 + nC * (W + CG) - CG, PAD * 2 + maxN * (MH + MRG) - MRG + 30);
+  const BU = down ? MH : W, BV = down ? W : MH, GU = down ? MUG : CG, GV = down ? MVG : MRG;
+  const pt = (u, v) => down ? `${v},${u}` : `${u},${v}`;
+  // Entities keep their own rows below the mechanics, a little further apart; colour marks the kind.
+  const BAND = GV + 28, bands = nR0 > 0 && nR0 < used.length;
+  const U0 = PAD, VT = PAD;
+  const rowV = r => VT + r * (BV + GV) + (bands && r >= nR0 ? BAND - GV : 0);
+  const fullH = rowV(used.length - 1) + BV - VT;
+  const { routes, colU } = routeAll(row, { rowV, BV, GV, U0, BU, GU, lane: 10, track: 14, pad: 6, arrow: 6 });
+  const pos = new Map(), uv = new Map();
+  for (const [id, r] of row) { const u = colU[col.get(id)], v = rowV(r); uv.set(id, { u, v }); pos.set(id, down ? { x: v, y: u, h: MH } : { x: u, y: v, h: MH }); }
+  let extU = colU[nC - 1] + BU + PAD, extV = VT + PAD + fullH + 30;
+  const XY = p => down ? [p[1], p[0]] : p, out = new Map();
+  for (const r of routes) {
+    const { e } = r, k = e.from + '>' + e.to;
+    if (r.xy) { out.set(k, { xy: r.xy.filter((q, i, ps) => !i || Math.hypot(q[0] - ps[i - 1][0], q[1] - ps[i - 1][1]) > 0.5).map(XY) }); continue; }
+    // A link back to an earlier column is a short curve under the boxes.
+    const a = uv.get(e.from), b = uv.get(e.to), bu1 = a.u + BU / 2, bv1 = a.v + BV, bu2 = b.u + BU / 2 + 10, bv2 = b.v + BV + 6, lo = Math.max(bv1, bv2) + 40;
+    extV = Math.max(extV, lo + PAD);
+    out.set(k, { d: `M${pt(bu1, bv1)} C${pt(bu1, lo)} ${pt(bu2, lo)} ${pt(bu2, bv2)}` });
+  }
+  return { pos, routes: out, width: down ? extV : extU, height: down ? extU : extV };
+}
+let gridCache = { key: null, res: null };
+function renderGrid({ cv, md, ud, ids, folded, depth, drawn, nImplied }) {
   $('#impliedNote').hidden = !nImplied;
   $('#impliedNote').textContent = `${plural(nImplied, 'shortcut link')} left out · hover a box for its chain`;
-  const dir = (cv.clientWidth || 1000) >= (cv.clientHeight || 700) * 1.1 ? 'RIGHT' : 'DOWN';
-  const nodes = [...ids, ...(folded.length ? ['mech:untracked'] : [])];
-  const key = [dir, nodes.join(','), drawn.map(e => e.from + '>' + e.to).join(',')].join('|');
-  if (elkCache.key !== key) {
-    if (elkCache.pending !== key) {
-      elkCache.pending = key;
-      const graph = {
-        id: 'root',
-        layoutOptions: {
-          'elk.algorithm': 'layered', 'elk.direction': dir, 'elk.edgeRouting': 'ORTHOGONAL',
-          'elk.layered.mergeEdges': 'false', 'elk.layered.thoroughness': '100',
-          'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED',
-          'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF', 'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
-          'elk.spacing.nodeNode': '40', 'elk.layered.spacing.nodeNodeBetweenLayers': '90',
-          'elk.spacing.edgeEdge': '20', 'elk.layered.spacing.edgeEdgeBetweenLayers': '20', 'elk.layered.spacing.edgeNodeBetweenLayers': '24',
-          'elk.padding': '[top=28,left=28,bottom=28,right=28]',
-        },
-        // merge 'in': one port in and one port out per box, so a box's links leave on one trunk that branches and arrive merged.
-        // One port per box takes all its incoming links, so they merge into it; outgoing links stay apart.
-        children: nodes.map(id => ({ id, width: W, height: MH, layoutOptions: { 'elk.portConstraints': 'FIXED_SIDE' },
-          ports: [{ id: id + ':in', layoutOptions: { 'elk.port.side': dir === 'RIGHT' ? 'WEST' : 'NORTH' } }] })),
-        edges: drawn.map((e, i) => ({ id: 'e' + i, sources: [e.from], targets: [e.to + ':in'] })),
-      };
-      elkRun(graph, md).then(res => {
-        if (elkCache.pending !== key) return;
-        elkCache = { key, res, pending: null };
-        if (lensOn) renderGraph();
-      }).catch(err => { elkCache.pending = null; cv.innerHTML = `<div class="mempty"><b>ELK could not lay this out.</b><p>${esc(String(err?.message || err))}</p></div>`; });
-    }
-    if (!elkCache.res) { cv.innerHTML = '<div class="mempty"><p>Laying out…</p></div>'; return; }
-  }
-  const res = elkCache.key === key ? elkCache.res : elkCache.res;
-  const pos = new Map(res.children.map(c => [c.id, { x: c.x, y: c.y, h: MH }]));
+  const key = [ids.join(','), folded.length, drawn.map(e => e.from + '>' + e.to).join(','), (cv.clientWidth || 1000) >= (cv.clientHeight || 700) * 1.1].join('|');
+  if (gridCache.key !== key) gridCache = { key, res: gridLayout({ ids, folded, edges: drawn, md, depth }) };
+  const res = gridCache.res;
+  // The grid's layout, with the boxes and lines the viewer dragged where they were dropped.
+  const moved = mechMoved(), custom = mechRoutes();
+  $('#mechReset').hidden = !Object.keys(moved).length && !Object.keys(custom).length;
+  const pos = new Map([...res.pos].map(([id, p]) => { const m = moved[id]; return [id, m ? { x: m.x, y: m.y, h: MH } : p]; }));
   const sel = lensSel(), near = sel && pos.has(sel) ? new Set([sel, ...drawn.filter(e => e.from === sel).map(e => e.to), ...drawn.filter(e => e.to === sel).map(e => e.from)]) : null;
-  const P = (x, y) => `${x},${y}`;
-  const rounded = ps => {
-    let d = `M${P(...ps[0])}`;
-    for (let i = 1; i < ps.length - 1; i++) {
-      const [p, c, n] = [ps[i - 1], ps[i], ps[i + 1]], r = Math.min(10, Math.hypot(c[0] - p[0], c[1] - p[1]) / 2, Math.hypot(n[0] - c[0], n[1] - c[1]) / 2);
-      const to = (q, k) => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1; return [c[0] + (q[0] - c[0]) * k / l, c[1] + (q[1] - c[1]) * k / l]; };
-      d += ` L${P(...to(p, r))} Q${P(...c)} ${P(...to(n, r))}`;
-    }
-    return d + ` L${P(...ps[ps.length - 1])}`;
-  };
-  let eh = '';
-  (res.edges || []).forEach((le, i) => {
-    const e = drawn[Number(le.id.slice(1))], sec = le.sections?.[0];
-    if (!e || !sec) return;
-    const xy = [sec.startPoint, ...(sec.bendPoints || []), sec.endPoint].map(p => [p.x, p.y]);
-    // Stop short of the box so the arrowhead ends on its edge.
-    const [a, b] = xy.slice(-2), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    xy[xy.length - 1] = [b[0] - (b[0] - a[0]) * 6 / l, b[1] - (b[1] - a[1]) * 6 / l];
+  // A line keeps the grid's route unless one of its boxes was dragged; then it takes a simple shape.
+  const links = drawn.map(e => ({ k: e.from + '>' + e.to, from: e.from, to: e.to })), routes = new Map(), curves = new Map();
+  for (const l of links) {
+    const r = res.routes.get(l.k);
+    if (custom[l.k]) routes.set(l.k, cornersOnly(custom[l.k]));
+    else if (moved[l.from] || moved[l.to] || !r) routes.set(l.k, simpleRoute(pos.get(l.from), pos.get(l.to)));
+    else if (r.d) curves.set(l.k, r.d);
+    else routes.set(l.k, cornersOnly(r.xy));
+  }
+  let eh = '', hits = '';
+  for (const e of drawn) {
+    const k = e.from + '>' + e.to, xy = routes.get(k), curve = curves.get(k);
+    if (!xy && !curve) continue;
     const dim = near && !(e.from === sel || e.to === sel);
-    const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
-    const data = e.kind === 'ok' && md.els.get(e.to)?.kind === 'entity';
-    eh += `<path class="edge m-${e.kind}${data ? ' data' : ''}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${rounded(xy)}" marker-end="url(#${data ? 'mme' : mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
-  });
-  finishMech({ cv, md, ud, pos, eh, sel, near, folded, width: res.width, height: res.height });
-}
-/** Lay out with ELK; band: entities move to a band of their own below the mechanics, and a second pass keeps those spots and routes the links. */
-async function elkRun(graph, md) {
-  const elk = new window.ELK(), ent = id => md.els.get(id)?.kind === 'entity';
-  let first = await elk.layout(structuredClone(graph));
-  const banded = bandOrder(graph, first, ent);
-  first = await elk.layout(structuredClone(banded));
-  const mechs = first.children.filter(c => !ent(c.id)), ents = first.children.filter(c => ent(c.id));
-  if (!mechs.length || !ents.length) return first;
-  const top = Math.max(...mechs.map(c => c.y + c.height)) + 96, minE = Math.min(...ents.map(c => c.y));
-  const at = new Map(first.children.map(c => [c.id, { x: c.x, y: ent(c.id) ? top + c.y - minE : c.y }]));
-  // Entities of one column keep their order but are packed together under the band line.
-  const cols = new Map();
-  for (const c of ents) (cols.get(c.x) || cols.set(c.x, []).get(c.x)).push(c);
-  for (const col of cols.values()) col.sort((a, b) => a.y - b.y).forEach((c, i) => { const p = at.get(c.id); p.y = Math.max(p.y, i ? at.get(col[i - 1].id).y + MH + 40 : top); });
-  // Last pass: same columns, box order and spots; ELK only untangles the lines that span columns and routes them.
-  Object.assign(banded.layoutOptions, { 'elk.layered.crossingMinimization.semiInteractive': 'true', 'elk.layered.nodePlacement.strategy': 'INTERACTIVE' });
-  for (const c of banded.children) {
-    const p = at.get(c.id);
-    delete c.layoutOptions['elk.layered.crossingMinimization.inLayerPredOf']; delete c.layoutOptions['elk.layered.crossingMinimization.inLayerSuccOf'];
-    Object.assign(c, p); c.layoutOptions['elk.position'] = `(${p.x}, ${p.y})`;
+    const data = e.kind === 'ok' && md.els.get(e.to)?.kind === 'entity', types = (e.kind === 'ok' || e.kind === 'und') && !runtimeLinks().has(k);
+    const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : data ? 'mme' : 'mmi';
+    const own = !!sel && (e.from === sel || e.to === sel);
+    eh += `<path class="edge m-${e.kind}${data ? ' data' : ''}${types ? ' types' : ''}${dim ? ' dim' : ''}${own ? ' own' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" data-ek="${esc(k)}" d="${curve || roundedPath(xy)}" marker-end="url(#${mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}${types ? '\nonly names its types' : ''}`)}</title></path>`;
+    if (xy) hits += segHits(k, xy);
   }
-  return elk.layout(banded);
+  mechLive = { pos, routes, edges: links };
+  const all = [...pos.values()];
+  finishMech({ cv, md, ud, pos, eh: eh + `<g class="segs">${hits}</g>`, sel, near, folded,
+    width: Math.max(res.width, ...all.map(p => p.x + W + PAD)), height: Math.max(res.height, ...all.map(p => p.y + MH + PAD)) });
 }
-/**
- * The graph again, with each box held to the column the first pass gave it and, in every column,
- * the mechanics before the entities: all mechanics come before the column's first entity, the
- * other entities after it. ELK then cuts crossings with the band in mind.
- */
-function bandOrder(graph, first, ent) {
-  const g = structuredClone(graph), at = new Map(first.children.map(c => [c.id, c]));
-  const xs = [...new Set(first.children.map(c => c.x))].sort((a, b) => a - b);
-  const cols = new Map();
-  for (const c of first.children) (cols.get(c.x) || cols.set(c.x, []).get(c.x)).push(c);
-  const opts = new Map(g.children.map(c => [c.id, c.layoutOptions = { ...c.layoutOptions, 'elk.layered.layering.layerChoiceConstraint': String(xs.indexOf(at.get(c.id).x)) }]));
-  for (const col of cols.values()) {
-    const es = col.filter(c => ent(c.id)).sort((a, b) => a.y - b.y), ms = col.filter(c => !ent(c.id));
-    if (!es.length || !ms.length) continue;
-    for (const m of ms) opts.get(m.id)['elk.layered.crossingMinimization.inLayerPredOf'] = es[0].id;
-    for (const e of es.slice(1)) opts.get(e.id)['elk.layered.crossingMinimization.inLayerSuccOf'] = es[0].id;
+/** A line drawn with rounded corners through its points. */
+function roundedPath(ps) {
+  const P = (x, y) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
+  let d = `M${P(...ps[0])}`;
+  for (let i = 1; i < ps.length - 1; i++) {
+    const [p, c, n] = [ps[i - 1], ps[i], ps[i + 1]], r = Math.min(10, Math.hypot(c[0] - p[0], c[1] - p[1]) / 2, Math.hypot(n[0] - c[0], n[1] - c[1]) / 2);
+    const to = (q, k) => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1; return [c[0] + (q[0] - c[0]) * k / l, c[1] + (q[1] - c[1]) * k / l]; };
+    d += ` L${P(...to(p, r))} Q${P(...c)} ${P(...to(n, r))}`;
   }
-  return g;
+  return d + ` L${P(...ps[ps.length - 1])}`;
+}
+/** Stop a line short of its box, so the arrowhead ends on the box's edge. */
+function arrowEnd(xy) {
+  const [a, b] = xy.slice(-2), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [...xy.slice(0, -1), [b[0] - (b[0] - a[0]) * 6 / l, b[1] - (b[1] - a[1]) * 6 / l]];
+}
+/** A line with only its corners: no repeated points or points along a straight stretch, so every segment can be dragged. */
+function cornersOnly(xy) {
+  const ps = xy.filter((q, i) => !i || Math.hypot(q[0] - xy[i - 1][0], q[1] - xy[i - 1][1]) > 0.5);
+  return ps.filter((q, i) => i === 0 || i === ps.length - 1 || !((Math.abs(ps[i - 1][0] - q[0]) < 0.5 && Math.abs(q[0] - ps[i + 1][0]) < 0.5) || (Math.abs(ps[i - 1][1] - q[1]) < 0.5 && Math.abs(q[1] - ps[i + 1][1]) < 0.5)));
+}
+/** The line a dragged box's link takes: out the side, one step across the middle, into the other box; top to bottom within a column. */
+function simpleRoute(a, b) {
+  const ay = a.y + MH / 2, by = b.y + MH / 2;
+  if (b.x >= a.x + W + 24 || b.x + W + 24 <= a.x) {
+    const fwd = b.x > a.x, x1 = fwd ? a.x + W : a.x, x2 = fwd ? b.x : b.x + W, m = (x1 + x2) / 2;
+    return arrowEnd(ay === by ? [[x1, ay], [x2, by]] : [[x1, ay], [m, ay], [m, by], [x2, by]]);
+  }
+  const down = b.y > a.y, y1 = down ? a.y + MH : a.y, y2 = down ? b.y : b.y + MH, m = (y1 + y2) / 2, ax = a.x + W / 2, bx = b.x + W / 2;
+  return arrowEnd(ax === bx ? [[ax, y1], [bx, y2]] : [[ax, y1], [ax, m], [bx, m], [bx, y2]]);
+}
+/** Wide invisible strokes over a line's inner segments, to drag them: a vertical one sideways, a horizontal one up or down. */
+function segHits(k, xy) {
+  let h = '';
+  for (let i = 1; i < xy.length - 2; i++) {
+    const [a, b] = [xy[i], xy[i + 1]], horiz = Math.abs(a[1] - b[1]) < 0.5;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 12) continue;
+    h += `<line class="seg" data-ek="${esc(k)}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="cursor:${horiz ? 'ns-resize' : 'ew-resize'}"/>`;
+  }
+  return h;
 }
 /** The card line that says what an element is in code: how many of each role, most important first. */
 function shapeLine(e) {
@@ -3113,6 +3302,89 @@ document.addEventListener('click', e => {
   if ($('.stagebar').classList.contains('open') && !e.target.closest('.stagebar')) { $('.stagebar').classList.remove('open'); $('#optsBtn').setAttribute('aria-expanded', false); }
 });
 
+/* ---------- Mechanisms lens: drag boxes and lines ---------- */
+// Boxes stay where they are dropped and their links follow while dragging; a line's inner segment
+// drags too. Both are kept in this browser, per codebase. Moving a box resets the routes of its links.
+let mechKeepCam = false, mechLive = null;
+const mstore = (name, v) => {
+  const k = `dyffle.${name}.` + (D?.root || '');
+  try {
+    if (v === undefined) return JSON.parse(localStorage.getItem(k) || '{}') || {};
+    if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k);
+  } catch { return {}; }
+};
+const mechMoved = () => mstore('mechPos'), setMechMoved = m => mstore('mechPos', m);
+const mechRoutes = () => mstore('mechRoutes'), setMechRoutes = r => mstore('mechRoutes', r);
+{
+  const cv = $('#canvas');
+  let drag = null, justDragged = false;
+  const pathOf = k => [...cv.querySelectorAll('.mlens .edge')].find(p => p.dataset.ek === k);
+  cv.addEventListener('pointerdown', e => {
+    if (!lensOn || mechOpen || e.button !== 0 || !mechLive) return;
+    const seg = e.target.closest?.('.mlens .seg');
+    const g = !seg && e.target.closest?.('.node.mech[data-mech]');
+    if (seg) {
+      const pts = mechLive.routes.get(seg.dataset.ek), i = +seg.dataset.i;
+      if (!pts) return;
+      drag = { seg: true, k: seg.dataset.ek, i, pts: pts.map(p => [...p]), horiz: Math.abs(pts[i][1] - pts[i + 1][1]) < 0.5, path: pathOf(seg.dataset.ek), x0: e.clientX, y0: e.clientY, on: false, pid: e.pointerId };
+    } else if (g && mechLive.pos.has(g.dataset.mech)) {
+      const id = g.dataset.mech, p = mechLive.pos.get(id);
+      const links = mechLive.edges.filter(l => l.from === id || l.to === id).map(l => ({ ...l, path: pathOf(l.k) })).filter(l => l.path);
+      drag = { g, id, px: p.x, py: p.y, links, x0: e.clientX, y0: e.clientY, on: false, pid: e.pointerId };
+    } else return;
+    e.stopPropagation();
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.on && Math.hypot(dx, dy) < 4) return;
+    if (!drag.on) { drag.on = true; cv.querySelector('.mlens')?.classList.add('dragging'); drag.g?.classList.add('dragging'); }
+    e.stopPropagation();
+    if (drag.seg) {
+      const c = drag.horiz ? 1 : 0, d = (drag.horiz ? dy : dx) / cam.s;
+      // Snap in line with the line's own start or end, so it runs straight.
+      let v = drag.pts[drag.i][c] + d;
+      // ...or onto a parallel stretch of another line, so they run together cleanly.
+      const par = [...mechLive.routes].filter(([k]) => k !== drag.k).flatMap(([, xy]) => xy.slice(1).map((q, i) => [xy[i], q]))
+        .filter(([p, q]) => (c ? p[1] === q[1] : p[0] === q[0])).map(([p]) => p[c]);
+      const ends = [drag.pts[0][c], drag.pts[drag.pts.length - 1][c], ...par], near = ends.sort((x, y) => Math.abs(x - v) - Math.abs(y - v)).find(t => Math.abs(t - v) < 8 / cam.s);
+      if (near !== undefined) v = near;
+      drag.now = drag.pts.map((p, j) => j === drag.i || j === drag.i + 1 ? (c ? [p[0], v] : [v, p[1]]) : p);
+      drag.path?.setAttribute('d', roundedPath(drag.now));
+      return;
+    }
+    let x = drag.px + dx / cam.s, y = drag.py + dy / cam.s;
+    // Snap level with (or above) a linked box when close, so the line between them is straight.
+    const th = 10 / cam.s, others = drag.links.map(l => mechLive.pos.get(l.from === drag.id ? l.to : l.from)).filter(Boolean);
+    const sy = others.find(o => Math.abs(o.y - y) < th), sx = others.find(o => Math.abs(o.x - x) < th);
+    if (sy) y = sy.y;
+    if (sx) x = sx.x;
+    drag.now = { x, y };
+    drag.g.setAttribute('transform', `translate(${x},${y})`);
+    const at = id => id === drag.id ? drag.now : mechLive.pos.get(id);
+    for (const l of drag.links) l.path.setAttribute('d', roundedPath(simpleRoute(at(l.from), at(l.to))));
+  }, true);
+  cv.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const d = drag;
+    drag = null;
+    if (!d.on) return;
+    e.stopPropagation(); justDragged = true;
+    const r = mechRoutes();
+    if (d.seg) r[d.k] = d.now;
+    else {
+      const m = mechMoved();
+      m[d.id] = { x: Math.round(d.now.x), y: Math.round(d.now.y) };
+      setMechMoved(m);
+      for (const l of d.links) delete r[l.k];
+    }
+    setMechRoutes(r); mechKeepCam = true; renderGraph();
+  }, true);
+  cv.addEventListener('pointercancel', () => { if (drag?.on) renderGraph(); drag = null; }, true);
+  // The click that ends a drag doesn't open the box.
+  cv.addEventListener('click', e => { if (justDragged) { justDragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 /* ---------- Search on phones: the icon opens the field over the top bar ---------- */
 const closeSearch = () => { $('.top').classList.remove('searching'); $('#q').value = ''; $('#results').hidden = true; };
 $('#searchBtn').addEventListener('click', () => { $('.top').classList.add('searching'); $('#q').focus(); });
@@ -3141,6 +3413,7 @@ document.addEventListener('click', e => {
   if (v?.type === 'mechanism' || b.dataset.action === 'lens-home') { setLens(true); go(v || { type: 'mechanisms' }); return; }
   if (b.dataset.side) { go(v); return; }
   if (b.dataset.action === 'mech-untracked') { untrackedOpen = true; renderGraph(); return; }
+  if (b.dataset.action === 'mech-reset') { setMechMoved({}); setMechRoutes({}); mechKeepCam = true; renderGraph(); return; }
   if (b.dataset.action === 'back') back();
   else if (b.dataset.action === 'close-side') closeSide();
   else if (b.dataset.action === 'show-all') { showAll = $('#showAll').checked = true; renderGraph(); }
@@ -3237,22 +3510,38 @@ function showMechCard(k) {
   c.innerHTML = mechCardHtml(k);
   c.setAttribute('aria-label', `Links of ${symLabel(k.slice(2))}`);
   mechCardKey = k;
-  placeMechCard();
   mechFocus(k);
+  placeMechCard();
 }
 /** Put the card beside its row, inside the visible part of the map. */
 function placeMechCard() {
   const c = $('#mcard'), row = mechCardKey && mechRowEl(mechCardKey);
   if (!c || !row) return;
   const cv = $('#canvas'), R = cv.getBoundingClientRect(), r = row.getBoundingClientRect(), a = visibleArea(), m = 8, w = c.offsetWidth, h = c.offsetHeight;
-  const right = r.right - R.left + m, left = r.left - R.left - w - m, lo = a.top + m, hi = a.top + a.height - h - m;
-  let x, y;
-  // Beside the row when there is room, else under it (or over it), so it doesn't cover the row.
-  if (right + w <= cv.clientWidth - m || left >= m) { x = right + w <= cv.clientWidth - m ? right : left; y = r.top - R.top - 8; }
-  else { x = r.left - R.left; y = r.bottom - R.top + 4 <= hi ? r.bottom - R.top + 4 : r.top - R.top - h - 4; }
-  x = Math.max(m, Math.min(x, cv.clientWidth - w - m));
-  y = Math.max(lo, Math.min(y, hi));
-  c.style.left = x + 'px'; c.style.top = y + 'px';
+  const bx = (row.closest('.mfl') || row).getBoundingClientRect(), rel = q => ({ l: q.left - R.left, t: q.top - R.top, r: q.right - R.left, b: q.bottom - R.top });
+  const B = rel(bx), rr = rel(r), lo = a.top + m, hi = a.top + a.height - h - m;
+  // Points along the lines, to count how much of them a spot would cover: the row's own (hot) lines count most.
+  const pts = [];
+  for (const p of cv.querySelectorAll('.mlink')) {
+    const ctm = p.getScreenCTM(), len = p.getTotalLength(), hot = p.classList.contains('hot');
+    if (!ctm) continue;
+    for (let d = 0; d <= len; d += 14) { const q = p.getPointAtLength(d), s = new DOMPoint(q.x, q.y).matrixTransform(ctm); pts.push([s.x - R.left, s.y - R.top, hot]); }
+  }
+  const boxes = [...cv.querySelectorAll('.mfl rect.box')].map(b => rel(b.getBoundingClientRect()));
+  const area = (x, y, o) => Math.max(0, Math.min(x + w, o.r) - Math.max(x, o.l)) * Math.max(0, Math.min(y + h, o.b) - Math.max(y, o.t));
+  const cost = (x, y) => {
+    let n = area(x, y, rr) ? 1e7 : 0;
+    for (const [px, py, hot] of pts) if (px >= x && px <= x + w && py >= y && py <= y + h) n += hot ? 1000 : 20;
+    for (const o of boxes) n += area(x, y, o) / 40;
+    return n;
+  };
+  const clampX = x => Math.max(m, Math.min(x, cv.clientWidth - w - m)), clampY = y => Math.max(lo, Math.min(y, hi));
+  // Beside the row's box, under or over it, or in a corner of the screen; the spot that covers least wins.
+  const spots = [[B.r + m, rr.t - 8], [B.l - w - m, rr.t - 8], [B.l, B.b + m], [B.l, B.t - h - m],
+    [cv.clientWidth - w - m, lo], [cv.clientWidth - w - m, hi], [m, lo], [m, hi]].map(([x, y]) => [clampX(x), clampY(y)]);
+  let best = spots[0], bc = Infinity;
+  for (const [x, y] of spots) { const k = cost(x, y); if (k < bc) { bc = k; best = [x, y]; } }
+  c.style.left = best[0] + 'px'; c.style.top = best[1] + 'px';
 }
 function hideMechCard() {
   clearTimeout(mechCardT);
