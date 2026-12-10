@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 
 const VIEWER = new URL('../viewer/index.html', import.meta.url);
+
+/** The ELK layout engine the mechanisms lens can use, or null when it is not installed. */
+const ELK_JS = (() => { try { return createRequire(import.meta.url).resolve('elkjs/lib/elk.bundled.js'); } catch { return null; } })();
+
+/** The viewer page with the ELK layout engine inlined at its marker, so the page still needs no network. */
+export function viewerHtml(): string {
+  const html = readFileSync(VIEWER, 'utf8');
+  const elk = ELK_JS ? readFileSync(ELK_JS, 'utf8').replace(/<\/script/gi, '<\\/script') : '';
+  return html.replace('<!--dyffle:vendor-->', () => (elk ? `<script>${elk}</script>` : ''));
+}
 
 /** One of several merged indexes shown in one viewer, e.g. one per commit, with the name the viewer lists it under. */
 export interface LabeledIndex<T = unknown> {
@@ -14,7 +25,7 @@ const scriptJson = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c').re
 /** The viewer as one self-contained HTML file with the index, or several to switch between, embedded. */
 export function standaloneHtml(index: unknown | LabeledIndex[]): string {
   const data = Array.isArray(index) ? `window.DYFFLE_LIST = ${scriptJson(index)};` : `window.DYFFLE_DATA = ${scriptJson(index)};`;
-  const html = readFileSync(VIEWER, 'utf8');
+  const html = viewerHtml();
   const at = html.indexOf('<script>');
   return html.slice(0, at) + `<script>${data}</script>\n` + html.slice(at);
 }
@@ -85,7 +96,7 @@ export function serve(indexJson: string | LabeledIndex<string>[] | LiveSource, o
     if (url.pathname === '/' || url.pathname === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       // Read on every request, so edits to the viewer show on reload.
-      res.end(readFileSync(VIEWER));
+      res.end(viewerHtml());
     } else if (url.pathname === '/indexes.json') {
       json(JSON.stringify(live ? live.labels() : fixed.map((x) => x.label)));
     } else if (index !== undefined) {

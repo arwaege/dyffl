@@ -15,6 +15,7 @@
   --accent:#3B4FD8; --accent-soft:#E2E6FB;
   --add:#157548; --add-bg:#DCF2E5; --del:#B03731; --del-bg:#F8E0DD; --mod:#905807; --mod-bg:#F5E9D2;
   --kw:#7A3BB8; --str:#1C7267; --dec:#A8530F; --com:#5C6671;
+  --ent:#167A6E; --ent-bg:#E3F3F0; --ent-line:#9FD2C9;
   /* Link colors, checked as one set for color-blind separation against --bg (OKLab ΔE ≥ 12). */
   --l-new:#1A83DB; --l-cyc:#79438F; --l-cyc-new:#A52932; --l-rem:#B76B1C;
   --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -28,6 +29,7 @@
     --accent:#93A1FF; --accent-soft:#252C4F;
     --add:#4FC48C; --add-bg:#16301F; --del:#F08A80; --del-bg:#3A1E1C; --mod:#E2AA4C; --mod-bg:#372A13;
     --kw:#C79BFF; --str:#6DD3C2; --dec:#F0A963; --com:#8B94A0;
+  --ent:#5CCBB9; --ent-bg:#16302D; --ent-line:#2E5A53;
     --l-new:#4886FE; --l-cyc:#9752B4; --l-cyc-new:#B45151; --l-rem:#AB8704;
     color-scheme: dark;
   }
@@ -37,6 +39,7 @@
   --accent:#93A1FF; --accent-soft:#252C4F;
   --add:#4FC48C; --add-bg:#16301F; --del:#F08A80; --del-bg:#3A1E1C; --mod:#E2AA4C; --mod-bg:#372A13;
   --kw:#C79BFF; --str:#6DD3C2; --dec:#F0A963; --com:#8B94A0;
+  --ent:#5CCBB9; --ent-bg:#16302D; --ent-line:#2E5A53;
   --l-new:#4886FE; --l-cyc:#9752B4; --l-cyc-new:#B45151; --l-rem:#AB8704;
   color-scheme: dark;
 }
@@ -429,9 +432,32 @@ details.sym.focus>summary .sname{color:var(--accent)}
 .lareas{color:var(--muted);margin-left:6px;white-space:nowrap}
 
 /* Mechanisms lens: the model's mechanics and entities as boxes, and the lens line on code */
-.node.mech .kd{font:600 10px var(--sans);letter-spacing:.06em;fill:var(--muted)}
-.node.mech .rs{font:12.5px var(--sans);fill:var(--muted)}
-.node.mech.ent rect.box{fill:var(--surface-2)}
+.mlens{--mfont:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",var(--sans)}
+.mlens text{font-family:var(--mfont) !important}
+.node.mech rect.box{fill:var(--surface);stroke:var(--line);stroke-width:1;filter:drop-shadow(0 1px 1.5px rgba(15,20,30,.06)) drop-shadow(0 8px 20px rgba(15,20,30,.07))}
+.node.mech:hover rect.box{stroke:var(--stroke)}
+.node.mech.sel rect.box,.node.mech:focus-visible rect.box{stroke:var(--accent);stroke-width:2}
+.node.mech .bar{display:none}
+.node.mech .badge{fill:var(--accent-soft)} .node.mech .glyph{fill:var(--accent);font:italic 700 13px Georgia,serif}
+.node.mech .kd{font-size:11px;font-weight:600;letter-spacing:.01em;fill:var(--accent)}
+.node.mech.ent rect.box{fill:var(--ent-bg);stroke:var(--ent-line)}
+.node.mech.ent .badge{fill:var(--ent)} .node.mech.ent .glyph{fill:none;stroke:var(--ent-bg);stroke-width:1.3}
+.node.mech.ent .kd{fill:var(--ent)}
+.node.mech .nm{font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+.node.mech .rs{font-size:12.5px;fill:var(--muted)}
+.node.mech .sh{font:500 11.5px var(--mfont);fill:var(--ink)} .node.mech .sh .sr{font-family:var(--mfont);font-weight:600;fill:var(--accent)} .node.mech.ent .sh .sr{fill:var(--ent)} .node.mech .sh .sx{fill:var(--muted)}
+.node.mech .meta{font-size:11.5px;font-weight:400}
+
+.mlens .edge.m-ok{stroke:var(--edge);stroke-width:1.25;opacity:.7}
+.mlens .edge{stroke-linejoin:round}
+.mlens .edge.implied{stroke-dasharray:1 3}
+.mlens.mfocus .node.mech:not(.hl){opacity:.28}
+.mlens.mfocus .edge:not(.hl){opacity:.06}
+.mlens.mfocus .edge.hl{opacity:.55}
+.mlens.mfocus .edge.m-ok.hl{stroke:var(--accent);stroke-width:1.25}
+.mlens.mfocus .edge.hl1{opacity:1;stroke-width:2.5}
+.mlens.mfocus .edge.m-ok.hl1{stroke:var(--accent);stroke-width:2.5}
+.mlens.mfocus .node.mech.hl:not(.hl1){opacity:.7}
 .node.mech rect.box{pointer-events:all}
 .node.mech.m-planned rect.box{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-width:1.5}
 .node.mech.m-planned .bar{fill:none}
@@ -519,13 +545,14 @@ button.lensline:hover{border-color:var(--accent)}
       <label class="toggle" id="designWrap" hidden title="The planned design: planned elements, design-only links and differences"><input type="checkbox" id="showDesign" checked> Design overlay</label>
       <label class="toggle" id="foldWrap" hidden title="Untracked elements (tagged in the code, not in the design) in one box"><input type="checkbox" id="foldUntracked" checked> Fold untracked</label>
       <div class="legend lensonly" aria-label="Legend of the mechanisms lens">
-        <span><i style="border:1.5px solid var(--stroke)"></i>Mechanic</span>
-        <span><i style="border:1.5px solid var(--stroke);border-radius:50%;background:var(--surface-2)"></i>Entity</span>
+        <span><i style="border:1.5px solid var(--accent);background:var(--accent-soft)"></i>Mechanic</span>
+        <span><i style="border:1.5px solid var(--ent);border-radius:50%;background:var(--ent-bg)"></i>Entity</span>
         <span><i style="border:1.5px dashed var(--accent)"></i>Planned</span>
         <span><b style="color:var(--edge)"></b>Declared and used</span>
         <span><b style="color:var(--mod);border-top-width:2px"></b>Used, undeclared</span>
         <span><b style="color:var(--muted);border-top-style:dotted"></b>Declared, unused</span>
         <span><b style="color:var(--accent);border-top-style:dashed"></b>Design only</span>
+        <span id="impliedNote" hidden></span>
       </div>
       <div class="legend fmap" aria-label="Legend">
         <span><i style="background:var(--mod)"></i>Changed</span>
@@ -556,6 +583,7 @@ button.lensline:hover{border-color:var(--accent)}
   <aside class="panel" id="panel2" aria-label="Second sidebar" hidden><div class="pin" id="pin2"></div></aside>
 </main>
 
+<!--dyffle:vendor-->
 <script>
 (() => {
 'use strict';
@@ -569,7 +597,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let D, byId, modById, fileByPath, nodesByFile, M, FG, folder = '', projectRoot = '';
 let selected = null, showAll = false, showLinks = false, showCycles = false, showTests = false, showLayers = false, history = [];
 let lensOn = false, showDesign = true, untrackedOpen = false;
-
+/** Layouts of the mechanisms lens: entities in their own rows or mixed in, curved or metro links, and whether links from mechanics to entities place the boxes (logic: no) and show always or on hover. */
 /* ---------- Model ---------- */
 function build() {
   byId = new Map(D.nodes.map(n => [n.id, n]));
@@ -1201,7 +1229,7 @@ function renderLayers(mod) {
 // entity in columns by dependency depth (what depends on others on the left), with declared and used
 // dependencies as links. Code is one click away: mechanism → its symbols → source or diff.
 let MD = null;
-const MH = 96, UNTRACKED_FOLD = 4, MUG = 64, MVG = 28;
+const MH = 112, UNTRACKED_FOLD = 4, MUG = 84, MVG = 56, MRG = 40;
 function mechData() {
   if (MD && MD.D === D) return MD;
   const els = new Map(), symMech = new Map();
@@ -1219,9 +1247,37 @@ function mechData() {
     e.nSyms = syms.length;
     e.nFiles = e.code?.files?.length || 0;
     e.tests = hasTestCases() ? new Set(syms.filter(isFn).flatMap(n => directTests(n).map(t => t.id))).size : null;
+    e.shape = shapeOf(syms, e.code?.home);
   }
   return (MD = { D, els, symMech, hasDesign: !!D.designLink, any: els.size > 0 });
 }
+/**
+ * What an element is in code: the role of each top-level symbol (a table, a GraphQL type, a service,
+ * a plain type, ...) from its kind and decorators, led by the home symbol's.
+ */
+const ROLES = [['Entity', 'table', 'tables'], ['Resolver', 'resolver', 'resolvers'], ['Controller', 'controller', 'controllers'], ['Module', 'module', 'modules'], ['Injectable', 'service', 'services'], ['ObjectType', 'GraphQL type', 'GraphQL types'], ['InputType', 'GraphQL input', 'GraphQL inputs'], ['ArgsType', 'GraphQL args', 'GraphQL args']];
+const KIND_ROLE = { class: ['class', 'classes'], interface: ['type', 'types'], type: ['type', 'types'], enum: ['enum', 'enums'], function: ['function', 'functions'] };
+function roleOf(n) {
+  const decs = (n.decorators || []).map(d => d.replace(/\(.*/s, '').replace(/^@/, ''));
+  for (const [d, one, many] of ROLES) if (decs.includes(d)) return [one, many];
+  if (n.kind === 'file' && n.id.endsWith('.vue')) return ['component', 'components'];
+  return KIND_ROLE[n.kind] || null;
+}
+function shapeOf(syms, home) {
+  const roles = new Map();
+  for (const n of syms) {
+    const r = roleOf(n);
+    if (!r || (n.parent && byId.get(n.parent)?.kind === 'class')) continue;
+    if (!roles.has(r[0])) roles.set(r[0], { one: r[0], many: r[1], names: [] });
+    roles.get(r[0]).names.push(n.name || short(n.id));
+  }
+  const h = home && byId.get(home), hr = h && roleOf(h);
+  const lead = hr ? { role: hr[0], name: h.name || short(h.id) } : null;
+  const rest = [...roles.values()].map(r => ({ ...r, n: r.names.length - (lead && r.one === lead.role && r.names.includes(lead.name) ? 1 : 0) })).filter(r => r.n > 0);
+  const rank = r => r.one === lead?.role ? -1 : [...ROLES.map(x => x[1]), 'component', 'class', 'function', 'type', 'enum'].indexOf(r.one);
+  return { lead, rest, roles: [...roles.values()].sort((a, b) => rank(a) - rank(b)), text: [lead ? `${cap(lead.role)} ${lead.name}` : '', rest.map(r => `${r.n} ${r.n === 1 ? r.one : r.many}`).join(', ')].filter(Boolean).join(' + ') };
+}
+const cap = w => w.replace(/^\w/, c => c.toUpperCase());
 const useDesign = () => mechData().hasDesign && showDesign;
 /** The mechanic or entity a node belongs to: its own tag, else its class's or its file's. */
 function mechOf(id) {
@@ -1287,84 +1343,37 @@ export class UnitConverter { … }</pre>
   }
   const { ids, folded } = mechVisible(), set = new Set(ids);
   const edges = mechEdges().filter(e => set.has(e.from) && set.has(e.to) && (ud || e.kind !== 'design'));
+  // A declared-and-used link that a longer path already implies (a → b → c makes a → c implied) is
+  // drawn only while one of its ends is hovered or selected. Only paths that go deeper count, so a cycle hides nothing.
+  const outs = new Map(ids.map(id => [id, []]));
+  for (const e of edges) outs.get(e.from).push(e.to);
   // Depth: the longest chain of dependencies below an element; cycles count once.
-  const depth = new Map(), outs = id => edges.filter(e => e.from === id).map(e => e.to);
+  const depth = new Map();
   const visit = (id, stack) => {
     if (depth.has(id)) return depth.get(id); if (stack.has(id)) return 0;
-    stack.add(id); let d = 0; for (const t of outs(id)) d = Math.max(d, visit(t, stack) + 1); stack.delete(id);
+    stack.add(id); let d = 0; for (const t of outs.get(id)) d = Math.max(d, visit(t, stack) + 1); stack.delete(id);
     depth.set(id, d); return d;
   };
   ids.forEach(id => visit(id, new Set()));
-  const maxD = Math.max(0, ...depth.values()), cols = [];
-  for (const id of ids) (cols[maxD - depth.get(id)] ||= []).push(id);
-  if (folded.length) (cols[maxD] ||= []).push('mech:untracked');
-  const row = new Map();
-  cols.forEach(col => {
-    if (!col) return;
-    const score = id => { const ps = edges.filter(e => e.to === id && row.has(e.from)).map(e => row.get(e.from)); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e3; };
-    const kindRank = id => md.els.get(id)?.kind === 'entity' ? 1 : id === 'mech:untracked' ? 2 : 0;
-    col.sort((a, b) => kindRank(a) - kindRank(b) || score(a) - score(b) || a.localeCompare(b));
-    col.forEach((id, i) => row.set(id, i));
-  });
-  // Laid out along u (depth) and v (across a column). Columns run left to right, or become rows from
-  // top to bottom when that fits the canvas at a larger size: a deep, narrow model reads better so.
-  const nC = cols.length, maxN = Math.max(1, ...cols.map(c => c ? c.length : 0)), cvs = $('#canvas');
-  const fitOf = (w, h) => Math.min((cvs.clientWidth || 1000) / w, (cvs.clientHeight || 700) / h);
-  const down = fitOf(PAD * 2 + maxN * (W + MVG) - MVG, PAD * 2 + nC * (MH + MUG) - MUG + 30) > 1.15 * fitOf(PAD * 2 + nC * (W + CG) - CG, PAD * 2 + maxN * (MH + RG) - RG + 30);
-  const BU = down ? MH : W, BV = down ? W : MH, GU = down ? MUG : CG, GV = down ? MVG : RG;
-  const pt = (u, v) => down ? `${v},${u}` : `${u},${v}`;
-  const colH = c => c.length * (BV + GV) - GV, fullH = Math.max(BV, ...cols.map(c => c ? colH(c) : 0));
-  const pos = new Map(), uv = new Map(), col = new Map();
-  cols.forEach((c, ci) => {
-    if (!c) return;
-    let v = PAD + (fullH - colH(c)) / 2;
-    c.forEach(id => { const u = PAD + ci * (BU + GU); uv.set(id, { u, v }); pos.set(id, down ? { x: v, y: u, h: MH } : { x: u, y: v, h: MH }); col.set(id, ci); v += BV + GV; });
-  });
-  let extU = PAD * 2 + nC * (BU + GU) - GU, extV = PAD * 2 + fullH + 30;
-  const sel = lensSel(), near = sel && set.has(sel) ? new Set([sel, ...edges.filter(e => e.from === sel).map(e => e.to), ...edges.filter(e => e.to === sel).map(e => e.from)]) : null;
-  const op = new Map(), ip = new Map(), gap = Math.min(down ? 24 : 12, BV * 0.46);
-  const spread = (list, map) => { const k = list.length; list.forEach((e, i) => map.set(e, k < 2 ? 0 : (i - (k - 1) / 2) * Math.min(gap, BV * 0.46 / (k - 1)))); };
-  for (const id of ids) {
-    spread(edges.filter(e => e.from === id).sort((a, b) => uv.get(a.to).v - uv.get(b.to).v), op);
-    spread(edges.filter(e => e.to === id).sort((a, b) => uv.get(a.from).v - uv.get(b.from).v), ip);
-  }
-  // A link that skips columns runs in a lane beside the boxes it passes (under them, or right of the
-  // rows). Links over columns that don't overlap share a lane, so the lanes stay few.
-  const bottom = cols.map(c => c ? Math.max(...c.map(id => uv.get(id).v + BV)) : PAD), lanes = [];
-  const laneOf = (ca, cb) => {
-    let i = lanes.findIndex(l => l.every(([a, b]) => b <= ca || cb <= a));
-    if (i < 0) lanes.push([]), i = lanes.length - 1;
-    lanes[i].push([ca, cb]);
-    return i;
+  const viaOther = (a, b) => {
+    const seen = new Set([a]), st = outs.get(a).filter(t => t !== b && depth.get(t) < depth.get(a));
+    while (st.length) { const x = st.pop(); if (x === b) return true; if (!seen.has(x)) { seen.add(x); st.push(...outs.get(x).filter(t => depth.get(t) < depth.get(x))); } }
+    return false;
   };
-  let eh = '';
   for (const e of edges) {
-    const a = uv.get(e.from), b = uv.get(e.to), ca = col.get(e.from), cb = col.get(e.to);
-    const u1 = a.u + BU, v1 = a.v + BV / 2 + op.get(e), u2 = b.u - 6, v2 = b.v + BV / 2 + ip.get(e);
-    let d;
-    if (cb === ca + 1) {
-      const du = (u2 - u1) / 2;
-      d = `M${pt(u1, v1)} C${pt(u1 + du, v1)} ${pt(u2 - du, v2)} ${pt(u2, v2)}`;
-    } else if (cb > ca + 1) {
-      const lv = Math.max(...bottom.slice(ca + 1, cb)) + 22 + 12 * laneOf(ca, cb), gs = u1 + GU / 2, ge = b.u - GU / 2, k = GU * 0.42;
-      extV = Math.max(extV, lv + PAD);
-      d = `M${pt(u1, v1)} C${pt(u1 + k, v1)} ${pt(gs - 4, lv)} ${pt(gs + 14, lv)} L${pt(ge - 14, lv)} C${pt(ge + 4, lv)} ${pt(u2 - k, v2)} ${pt(u2, v2)}`;
-    } else {
-      const bu1 = a.u + BU / 2, bv1 = a.v + BV, bu2 = b.u + BU / 2 + 10, bv2 = b.v + BV + 6, lo = Math.max(bv1, bv2) + 40;
-      extV = Math.max(extV, lo + PAD);
-      d = `M${pt(bu1, bv1)} C${pt(bu1, lo)} ${pt(bu2, lo)} ${pt(bu2, bv2)}`;
-    }
-    const dim = near && !(e.from === sel || e.to === sel);
-    const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
-    eh += `<path class="edge m-${e.kind}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${d}" marker-end="url(#${mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
+    e.implied = e.kind === 'ok' && viaOther(e.from, e.to);
   }
+  return renderElk({ cv, md, ud, ids, folded, drawn: edges.filter(e => !e.implied), nImplied: edges.filter(e => e.implied).length });
+}
+/** Draw the boxes of the lens around links already laid out, and fit the map. */
+function finishMech({ cv, md, ud, pos, eh, sel, near, folded, width, height }) {
   let nh = '';
   const prCls = { added: 's-added', removed: 's-removed', changed: 's-modified', touched: 's-modified' };
   for (const [id, p] of pos) {
     if (id === 'mech:untracked') {
       nh += `<g class="node mech m-untracked" data-k="${id}" data-action="mech-untracked" tabindex="0" role="button" aria-label="${folded.length} untracked elements" transform="translate(${p.x},${p.y})">
-        <rect class="box" width="${W}" height="${MH}" rx="10" stroke-dasharray="2 3"/><rect class="bar" x="0" y="0" width="5" height="${MH}" rx="2.5"/>
-        <text class="kd" x="18" y="22">NOT IN THE DESIGN</text><text class="nm" x="18" y="44">${folded.length} untracked</text>
+        <rect class="box" width="${W}" height="${MH}" rx="14" stroke-dasharray="2 3"/>
+        <text class="kd" x="18" y="23">Not in the design</text><text class="nm" x="18" y="44">${folded.length} untracked</text>
         <text class="rs" x="18" y="64">${esc(clip(folded.join(', '), 34))}</text><text class="meta" x="18" y="84">${isMobile() ? 'Tap' : 'Click'} to show them</text>
         <title>${esc('Tagged in the code, not in the design:\n' + folded.join('\n'))}</title></g>`;
       continue;
@@ -1377,23 +1386,149 @@ export class UnitConverter { … }</pre>
     const cls = ['node', 'mech', e.kind === 'entity' ? 'ent' : '', ud && e.status ? 'm-' + e.status : '', e.diff ? 'p-' + e.diff.status + ' ' + prCls[e.diff.status] : '', id === sel ? 'sel' : '', near && !near.has(id) ? 'dim' : ''].join(' ');
     const what = f.responsibility || f.holds || '';
     nh += `<g class="${cls}" data-k="${esc(id)}" data-mech="${esc(id)}" tabindex="0" role="button" aria-label="${esc(`${e.kind} ${id}${ud && e.status ? ', ' + e.status : ''}${e.diff ? ', ' + e.diff.status + ' in this change' : ''}`)}" transform="translate(${p.x},${p.y})">
-      <rect class="box" width="${W}" height="${MH}" rx="${e.kind === 'entity' ? 18 : 10}"/><rect class="bar" x="0" y="0" width="5" height="${MH}" rx="2.5"/>
-      <text class="kd" x="18" y="22">${e.kind === 'entity' ? 'ENTITY' : 'MECHANIC'}</text>${st ? `<text class="st" x="${W - 12}" y="22" text-anchor="end">${st}</text>` : ''}
-      <text class="nm" x="18" y="44">${esc(clip(id, 26))}</text>
-      <text class="rs" x="18" y="64">${esc(clip(what, 34))}</text>
-      <text class="meta" x="18" y="84">${meta}</text><title>${esc(`${id}\n${what}`)}</title></g>`;
+      <rect class="box" width="${W}" height="${MH}" rx="${e.kind === 'entity' ? 22 : 12}"/>
+      <rect class="badge" x="16" y="11" width="18" height="18" rx="5"/>${e.kind === 'entity' ? '<path class="glyph" d="M20.5,16.5 v7 a4.5,1.6 0 0 0 9,0 v-7 M20.5,16.5 a4.5,1.6 0 1 0 9,0 a4.5,1.6 0 1 0 -9,0 M20.5,20 a4.5,1.6 0 0 0 9,0"/>' : '<text class="glyph" x="25" y="24.5" text-anchor="middle">ƒ</text>'}
+      <text class="kd" x="41" y="24">${e.kind === 'entity' ? 'Entity' : 'Mechanic'}</text>${st ? `<text class="st" x="${W - 12}" y="22" text-anchor="end">${st}</text>` : ''}
+      <text class="nm" x="18" y="45">${esc(clip(id, 26))}</text>
+      ${shapeLine(e)}
+      <text class="rs" x="18" y="82">${esc(clip(what, 34))}</text>
+      <text class="meta" x="18" y="101">${meta}</text><title>${esc(`${id}\n${e.shape?.text || ''}\n${what}`)}</title></g>`;
   }
   boxPos = pos;
-  const width = down ? extV : extU, height = down ? extU : extV, vw = Math.max(width, 300);
+  const vw = Math.max(width, 300);
   const mks = [['mmn', 'mk-n'], ['mmw', 'mk-w'], ['mma', 'mk-a'], ['mmu', 'mk-u']];
-  cv.innerHTML = `<svg viewBox="0 0 ${vw} ${height}" width="${vw}" height="${height}" role="img" aria-label="Mechanisms and entities">
-    <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
+  cv.innerHTML = `<svg viewBox="0 0 ${vw} ${height}" width="${vw}" height="${height}" role="img" aria-label="Mechanisms and entities" class="mlens">
+    <defs>${mks.map(([m, c]) => `<marker id="${m}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="${c}" d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}</defs>
     ${eh}${nh}</svg>`;
   cam.w = vw; cam.h = height;
   const key = `mech|${vw}x${height}`;
   // A new layout is fitted; a selected box stays in view (after toggling the design or the fold).
   if (key !== cam.key) { cam.key = key; fitCam(); if (sel && pos.has(sel)) focusBox(sel); }
   else { clampCam(); applyCam(); }
+}
+/* ---------- Mechanisms lens: ELK layout ---------- */
+// ELK (elkjs, inlined by the server) lays the lens out with its layered algorithm: crossing
+// minimisation, node placement and orthogonal routing in one pass. It runs async, so a layout is
+// cached by its graph and the lens redraws when it arrives.
+let elkCache = { key: null, res: null, pending: null };
+function renderElk({ cv, md, ud, ids, folded, drawn, nImplied }) {
+  if (!window.ELK) { cv.innerHTML = '<div class="mempty"><b>ELK is not available.</b><p>Install <code>elkjs</code> next to dyffle to use this layout.</p></div>'; return; }
+  $('#impliedNote').hidden = !nImplied;
+  $('#impliedNote').textContent = `${plural(nImplied, 'shortcut link')} left out · hover a box for its chain`;
+  const dir = (cv.clientWidth || 1000) >= (cv.clientHeight || 700) * 1.1 ? 'RIGHT' : 'DOWN';
+  const nodes = [...ids, ...(folded.length ? ['mech:untracked'] : [])];
+  const key = [dir, nodes.join(','), drawn.map(e => e.from + '>' + e.to).join(',')].join('|');
+  if (elkCache.key !== key) {
+    if (elkCache.pending !== key) {
+      elkCache.pending = key;
+      const graph = {
+        id: 'root',
+        layoutOptions: {
+          'elk.algorithm': 'layered', 'elk.direction': dir, 'elk.edgeRouting': 'ORTHOGONAL',
+          'elk.layered.mergeEdges': 'false', 'elk.layered.thoroughness': '100',
+          'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED',
+          'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF', 'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+          'elk.spacing.nodeNode': '40', 'elk.layered.spacing.nodeNodeBetweenLayers': '90',
+          'elk.spacing.edgeEdge': '20', 'elk.layered.spacing.edgeEdgeBetweenLayers': '20', 'elk.layered.spacing.edgeNodeBetweenLayers': '24',
+          'elk.padding': '[top=28,left=28,bottom=28,right=28]',
+        },
+        // merge 'in': one port in and one port out per box, so a box's links leave on one trunk that branches and arrive merged.
+        // One port per box takes all its incoming links, so they merge into it; outgoing links stay apart.
+        children: nodes.map(id => ({ id, width: W, height: MH, layoutOptions: { 'elk.portConstraints': 'FIXED_SIDE' },
+          ports: [{ id: id + ':in', layoutOptions: { 'elk.port.side': dir === 'RIGHT' ? 'WEST' : 'NORTH' } }] })),
+        edges: drawn.map((e, i) => ({ id: 'e' + i, sources: [e.from], targets: [e.to + ':in'] })),
+      };
+      elkRun(graph, md).then(res => {
+        if (elkCache.pending !== key) return;
+        elkCache = { key, res, pending: null };
+        if (lensOn) renderGraph();
+      }).catch(err => { elkCache.pending = null; cv.innerHTML = `<div class="mempty"><b>ELK could not lay this out.</b><p>${esc(String(err?.message || err))}</p></div>`; });
+    }
+    if (!elkCache.res) { cv.innerHTML = '<div class="mempty"><p>Laying out…</p></div>'; return; }
+  }
+  const res = elkCache.key === key ? elkCache.res : elkCache.res;
+  const pos = new Map(res.children.map(c => [c.id, { x: c.x, y: c.y, h: MH }]));
+  const sel = lensSel(), near = sel && pos.has(sel) ? new Set([sel, ...drawn.filter(e => e.from === sel).map(e => e.to), ...drawn.filter(e => e.to === sel).map(e => e.from)]) : null;
+  const P = (x, y) => `${x},${y}`;
+  const rounded = ps => {
+    let d = `M${P(...ps[0])}`;
+    for (let i = 1; i < ps.length - 1; i++) {
+      const [p, c, n] = [ps[i - 1], ps[i], ps[i + 1]], r = Math.min(10, Math.hypot(c[0] - p[0], c[1] - p[1]) / 2, Math.hypot(n[0] - c[0], n[1] - c[1]) / 2);
+      const to = (q, k) => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1; return [c[0] + (q[0] - c[0]) * k / l, c[1] + (q[1] - c[1]) * k / l]; };
+      d += ` L${P(...to(p, r))} Q${P(...c)} ${P(...to(n, r))}`;
+    }
+    return d + ` L${P(...ps[ps.length - 1])}`;
+  };
+  let eh = '';
+  (res.edges || []).forEach((le, i) => {
+    const e = drawn[Number(le.id.slice(1))], sec = le.sections?.[0];
+    if (!e || !sec) return;
+    const xy = [sec.startPoint, ...(sec.bendPoints || []), sec.endPoint].map(p => [p.x, p.y]);
+    // Stop short of the box so the arrowhead ends on its edge.
+    const [a, b] = xy.slice(-2), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    xy[xy.length - 1] = [b[0] - (b[0] - a[0]) * 6 / l, b[1] - (b[1] - a[1]) * 6 / l];
+    const dim = near && !(e.from === sel || e.to === sel);
+    const mk = e.kind === 'und' ? 'mmw' : e.kind === 'design' ? 'mma' : e.kind === 'unused' ? 'mmu' : 'mmn';
+    eh += `<path class="edge m-${e.kind}${dim ? ' dim' : ''}" data-a="${esc(e.from)}" data-b="${esc(e.to)}" d="${rounded(xy)}" marker-end="url(#${mk})"><title>${esc(`${e.from} → ${e.to}\n${DEP_WORD[e.kind]}`)}</title></path>`;
+  });
+  finishMech({ cv, md, ud, pos, eh, sel, near, folded, width: res.width, height: res.height });
+}
+/** Lay out with ELK; band: entities move to a band of their own below the mechanics, and a second pass keeps those spots and routes the links. */
+async function elkRun(graph, md) {
+  const elk = new window.ELK(), ent = id => md.els.get(id)?.kind === 'entity';
+  let first = await elk.layout(structuredClone(graph));
+  const banded = bandOrder(graph, first, ent);
+  first = await elk.layout(structuredClone(banded));
+  const mechs = first.children.filter(c => !ent(c.id)), ents = first.children.filter(c => ent(c.id));
+  if (!mechs.length || !ents.length) return first;
+  const top = Math.max(...mechs.map(c => c.y + c.height)) + 96, minE = Math.min(...ents.map(c => c.y));
+  const at = new Map(first.children.map(c => [c.id, { x: c.x, y: ent(c.id) ? top + c.y - minE : c.y }]));
+  // Entities of one column keep their order but are packed together under the band line.
+  const cols = new Map();
+  for (const c of ents) (cols.get(c.x) || cols.set(c.x, []).get(c.x)).push(c);
+  for (const col of cols.values()) col.sort((a, b) => a.y - b.y).forEach((c, i) => { const p = at.get(c.id); p.y = Math.max(p.y, i ? at.get(col[i - 1].id).y + MH + 40 : top); });
+  // Last pass: same columns, box order and spots; ELK only untangles the lines that span columns and routes them.
+  Object.assign(banded.layoutOptions, { 'elk.layered.crossingMinimization.semiInteractive': 'true', 'elk.layered.nodePlacement.strategy': 'INTERACTIVE' });
+  for (const c of banded.children) {
+    const p = at.get(c.id);
+    delete c.layoutOptions['elk.layered.crossingMinimization.inLayerPredOf']; delete c.layoutOptions['elk.layered.crossingMinimization.inLayerSuccOf'];
+    Object.assign(c, p); c.layoutOptions['elk.position'] = `(${p.x}, ${p.y})`;
+  }
+  return elk.layout(banded);
+}
+/**
+ * The graph again, with each box held to the column the first pass gave it and, in every column,
+ * the mechanics before the entities: all mechanics come before the column's first entity, the
+ * other entities after it. ELK then cuts crossings with the band in mind.
+ */
+function bandOrder(graph, first, ent) {
+  const g = structuredClone(graph), at = new Map(first.children.map(c => [c.id, c]));
+  const xs = [...new Set(first.children.map(c => c.x))].sort((a, b) => a - b);
+  const cols = new Map();
+  for (const c of first.children) (cols.get(c.x) || cols.set(c.x, []).get(c.x)).push(c);
+  const opts = new Map(g.children.map(c => [c.id, c.layoutOptions = { ...c.layoutOptions, 'elk.layered.layering.layerChoiceConstraint': String(xs.indexOf(at.get(c.id).x)) }]));
+  for (const col of cols.values()) {
+    const es = col.filter(c => ent(c.id)).sort((a, b) => a.y - b.y), ms = col.filter(c => !ent(c.id));
+    if (!es.length || !ms.length) continue;
+    for (const m of ms) opts.get(m.id)['elk.layered.crossingMinimization.inLayerPredOf'] = es[0].id;
+    for (const e of es.slice(1)) opts.get(e.id)['elk.layered.crossingMinimization.inLayerSuccOf'] = es[0].id;
+  }
+  return g;
+}
+/** The card line that says what an element is in code: how many of each role, most important first. */
+function shapeLine(e) {
+  const order = e.kind === 'entity'
+    ? [...ROLES.map(x => x[1]), 'component', 'class', 'function', 'type', 'enum']
+    : ['resolver', 'controller', 'service', 'module', 'component', 'class', 'function', 'table', 'GraphQL type', 'GraphQL input', 'GraphQL args', 'type', 'enum'];
+  const rs = [...(e.shape?.roles || [])].sort((a, b) => order.indexOf(a.one) - order.indexOf(b.one));
+  if (!rs.length) return '';
+  let len = 0, parts = [];
+  for (const r of rs) {
+    const t = `${r.names.length} ${r.names.length === 1 ? r.one : r.many}`;
+    if (len + t.length > 40) { parts.push('…'); break; }
+    parts.push(`<tspan class="${parts.length ? 'sx' : 'sr'}">${esc(t)}</tspan>`); len += t.length + 3;
+  }
+  return `<text class="sh" x="18" y="63">${parts.join('<tspan class="sx"> · </tspan>')}</text>`;
 }
 /** The lens line on a symbol: its mechanism and status, and the other mechanisms its code calls into. */
 function lensLine(n) {
@@ -2149,6 +2284,7 @@ function renderMechanism(id) {
     <p class="path">${esc(e.kind)}${home ? ` · home <button class="linkbtn" data-sym="${esc(home)}" data-side="1" data-from="${esc(id)}">${esc(symLabel(home))}</button>` : ''}</p>
     <div class="chips" style="margin-bottom:10px">${ud ? mpill(e.status) : ''}${x ? mpill(x.status, 'In this change') : ''}${e.nFiles ? `<span class="mpill">${plural(e.nFiles, 'file')}</span>` : ''}${e.nSyms ? `<span class="mpill">${plural(e.nSyms, 'symbol')}</span>` : ''}${e.tests !== null && code ? `<span class="mpill">${plural(e.tests, 'test')}</span>` : ''}</div>
     ${f.responsibility ? `<p class="lead">${esc(f.responsibility)}</p>` : ''}
+    ${e.shape?.roles.length ? `<h3>What it is in code</h3><dl class="mfields">${e.shape.roles.map(r => `<dt>${esc(cap(r.names.length === 1 ? r.one : r.many))}</dt><dd>${r.names.map(nm => `<code>${esc(nm)}</code>`).join(', ')}</dd>`).join('')}</dl>` : ''}
     ${mechFields(f)}
     ${diffs.length ? `<h3>Design vs code<span class="count warn">${diffs.length}</span></h3>${diffs.map(d => `<div class="mvs"><b>${esc(FIELD_NAMES[d.field] || d.field)}</b><div class="l"><span>Design</span><span>${fieldVal(d.design)}</span><span>Code</span><span>${fieldVal(d.code)}</span></div></div>`).join('')}` : ''}
     ${prBlock}
@@ -2705,6 +2841,24 @@ const hoverLinks = id => {
   if (id === hoverMod) return;
   hoverMod = id;
   for (const p of $('#canvas').querySelectorAll('.edge.ctx')) p.classList.toggle('on', !!id && (p.dataset.a === id || p.dataset.b === id));
+  // In the lens, hovering a box also fades everything it is not linked to.
+  const svg = $('#canvas svg.mlens');
+  if (!svg) return;
+  // The whole chain: what the box depends on, down to the leaves, and what depends on it, up to the roots.
+  const es = [...svg.querySelectorAll('.edge')], nbs = new Set(id ? [id] : []), hl = new Set();
+  if (id) for (const [from, to] of [['a', 'b'], ['b', 'a']]) {
+    const st = [id], seen = new Set(st);
+    while (st.length) { const x = st.pop(); for (const p of es) if (p.dataset[from] === x) { hl.add(p); const y = p.dataset[to]; if (!seen.has(y)) { seen.add(y); nbs.add(y); st.push(y); } } }
+  }
+  const direct = new Set(id ? [id] : []);
+  for (const p of es) {
+    const d = !!id && (p.dataset.a === id || p.dataset.b === id);
+    if (d) direct.add(p.dataset.a).add(p.dataset.b);
+    p.classList.toggle('hl', hl.has(p)); p.classList.toggle('hl1', d);
+    if (p.classList.contains('ctx')) p.classList.toggle('on', hl.has(p));
+  }
+  for (const g of svg.querySelectorAll('.node.mech')) { g.classList.toggle('hl', nbs.has(g.dataset.k)); g.classList.toggle('hl1', direct.has(g.dataset.k)); }
+  svg.classList.toggle('mfocus', !!id && id !== 'mech:untracked' && nbs.size > 0);
 };
 $('#canvas').addEventListener('mouseover', e => hoverLinks(e.target.closest('.node')?.dataset.k ?? null));
 /** Hovering a row draws its symbol's links; leaving it goes back to the selected row's. */
@@ -2993,6 +3147,8 @@ function useIndex(data, next) {
   ];
   selected = null;
   build();
+  // A codebase with a model opens on the mechanisms lens.
+  if (!prev && mechData().any) { setLens(true); next ??= { type: 'mechanisms' }; }
   // Opening a dyffle from the changes list: Back returns to the list.
   history = next && next.type !== 'changes' && watch ? [{ type: 'changes' }] : [];
   closeSide();
